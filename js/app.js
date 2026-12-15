@@ -419,7 +419,8 @@ function layoutStack() {
   }
 }
 
-function activate(id, { animate = true } = {}) {
+// slide: 새 메모장이 어느 쪽으로 빠졌다 들어올지 (1 오른쪽, -1 왼쪽, 없으면 기본)
+function activate(id, { animate = true, slide = 0 } = {}) {
   if (!sheets[id] || state.stack[0] === id) return;
   const from = state.stack.indexOf(id);
   state.stack = [id, ...state.stack.filter((x) => x !== id)];
@@ -431,10 +432,22 @@ function activate(id, { animate = true } = {}) {
   const el = sheets[id];
   if (animate && from > 0 && !reduceMotion.matches) {
     el.style.setProperty('--fd', from);
+    if (slide) {
+      el.style.setProperty('--slide', slide > 0 ? '36%' : '-36%');
+      el.style.setProperty('--slide-rot', slide > 0 ? '6deg' : '-6deg');
+    }
     el.classList.remove('pulling');
     el.getBoundingClientRect();
     el.classList.add('pulling');
-    el.addEventListener('animationend', () => el.classList.remove('pulling'), { once: true });
+    el.addEventListener(
+      'animationend',
+      () => {
+        el.classList.remove('pulling');
+        el.style.removeProperty('--slide');
+        el.style.removeProperty('--slide-rot');
+      },
+      { once: true }
+    );
   }
   layoutStack();
   if (id === 'week') ensureWeek();
@@ -807,6 +820,55 @@ els.stack.addEventListener('click', (e) => {
       return loadTasks();
   }
 });
+
+/* ───────────── 손가락으로 밀어서 메모장 넘기기 (휴대폰·태블릿) ─────────────
+ * 쉽게 넘어가지 않도록 둔하게: 옆으로 충분히(메모장 너비의 35%, 최소 100px) 밀고,
+ * 위아래보다 옆으로 훨씬 더(2.5배) 움직였을 때만. 목록을 위아래로 스크롤할 때는 넘어가지 않음 */
+function setupSwipe() {
+  let t0 = null;
+  const reset = () => (t0 = null);
+  els.stack.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1 || !els.modal.hidden) return reset();
+      const p = e.touches[0];
+      if (p.clientX < 24 || p.clientX > innerWidth - 24) return reset(); // 화면 가장자리는 휴대폰 '뒤로 가기' 몸짓
+      t0 = { x: p.clientX, y: p.clientY, at: performance.now(), maxY: 0 };
+    },
+    { passive: true }
+  );
+  els.stack.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!t0) return;
+      if (e.touches.length !== 1) return reset();
+      t0.maxY = Math.max(t0.maxY, Math.abs(e.touches[0].clientY - t0.y));
+    },
+    { passive: true }
+  );
+  els.stack.addEventListener('touchcancel', reset, { passive: true });
+  els.stack.addEventListener(
+    'touchend',
+    (e) => {
+      if (!t0) return;
+      const p = e.changedTouches[0];
+      const dx = p.clientX - t0.x;
+      const dy = Math.max(t0.maxY, Math.abs(p.clientY - t0.y));
+      const quick = performance.now() - t0.at < 900;
+      reset();
+      const need = Math.max(100, els.stack.clientWidth * 0.35);
+      if (!quick || Math.abs(dx) < need || Math.abs(dx) < dy * 2.5) return;
+      if (document.querySelector('.sheet.pulling')) return; // 넘어가는 중
+      const order = visibleTabs();
+      const i = order.indexOf(state.stack[0]);
+      const step = dx < 0 ? 1 : -1; // 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전
+      const next = order[(i + step + order.length) % order.length];
+      if (next && next !== state.stack[0]) activate(next, { slide: step });
+    },
+    { passive: true }
+  );
+}
+setupSwipe();
 
 els.music.addEventListener('click', (e) => {
   const b = e.target.closest('[data-music]');

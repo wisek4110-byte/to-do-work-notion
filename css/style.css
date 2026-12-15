@@ -92,7 +92,7 @@ html.mono .app { filter: grayscale(1); }
   min-width: 0;
   padding-top: 36px;
 }
-.stack { position: relative; height: 100%; }
+.stack { position: relative; height: 100%; touch-action: pan-y pinch-zoom; } /* 옆으로 미는 손짓은 메모장 넘기기에 씀 */
 
 /* 메모장 뒤에 깔린 종이 조각 (크라프트지 · 신문지) */
 .collage {
@@ -213,9 +213,29 @@ html.mono .app { filter: grayscale(1); }
 .sheet-tab .count:empty { display: none; }
 .sheet[data-tab='urgent'] .sheet-tab .count { background: #ff6b6b; color: #fff; }
 [data-theme='dark'] .sheet-tab .count { background: rgba(255, 255, 255, 0.12); }
+/* 메모장이 좁으면(모바일 등) 탭에는 이모지만, 숫자는 탭 위에 작은 동그라미로 */
 @container (max-width: 430px) {
+  .sheet-tab { overflow: visible; padding: 0 2px 2px; }
   .sheet-tab .tab-lb { display: none; }
-  .sheet-tab .tab-ic { font-size: 15px; }
+  .sheet-tab .tab-ic { font-size: 16px; line-height: 1; }
+  .sheet-tab .count {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    translate: -50% 0;
+    min-width: 17px;
+    height: 16px;
+    padding: 0 4px;
+    border: 1px solid var(--ui-line);
+    background: var(--ui-bg);
+    color: var(--ui-sub);
+    font-size: 10.5px;
+    line-height: 14px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  [data-theme='dark'] .sheet-tab .count { background: var(--ui-bg); }
+  .sheet[data-tab='urgent'] .sheet-tab .count { border-color: transparent; }
 }
 
 /* 뒤에 있던 메모장이 앞으로 넘어오는 움직임 */
