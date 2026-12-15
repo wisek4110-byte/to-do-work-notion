@@ -1,0 +1,20 @@
+# 명령어로 배포할 때만 필요한 파일입니다. (대시보드에 코드를 붙여넣는 방식이면 필요 없어요)
+#   npx wrangler kv namespace create SETTINGS   → 나온 id를 아래 kv_namespaces에 붙여넣기
+#   npx wrangler secret put NOTION_TOKEN
+#   npx wrangler secret put WIDGET_KEY
+#   npx wrangler deploy
+name = "todo-cat"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# 노션 데이터베이스 주소나 ID를 넣으세요 (예: https://www.notion.so/... 주소 그대로도 OK)
+TODO_DB = ""
+SCHEDULE_DB = ""
+QUOTES_ID = ""
+# 위젯이 올라간 주소. 비워두면 어디서든 호출 가능 (key로 보호됨)
+ALLOWED_ORIGIN = ""
+
+[[kv_namespaces]]
+binding = "SETTINGS"
+id = "여기에_KV_ID_붙여넣기"

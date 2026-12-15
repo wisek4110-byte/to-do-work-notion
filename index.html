@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>투두 고양이</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <div id="bg" class="bg-layer" hidden></div>
+
+    <main class="pad" aria-label="할 일 메모장">
+      <div id="stack" class="stack"></div>
+    </main>
+
+    <aside class="side" aria-label="고양이">
+      <div class="toolbar">
+        <span id="conn-dot" class="conn-dot" data-state="demo" title="연결 상태"></span>
+        <span id="sync-state" class="sync-state"></span>
+        <button type="button" id="btn-theme" class="tool-btn" title="다크 모드로">🌙</button>
+        <button type="button" id="btn-refresh" class="tool-btn" title="새로고침">↻</button>
+        <button type="button" id="btn-settings" class="tool-btn" title="설정">⚙️</button>
+      </div>
+
+      <div id="music" class="music-box" hidden>
+        <div class="yt-frame"></div>
+        <div class="music-ctrl">
+          <span class="music-title">유튜브 음악</span>
+          <button type="button" class="mc-btn" data-music="toggle" title="재생/멈춤">⏯</button>
+          <button type="button" class="mc-btn" data-music="next" title="다음 곡">⏭</button>
+          <button type="button" class="mc-btn" data-music="stop" title="끄기">✕</button>
+        </div>
+      </div>
+
+      <div class="cat-area">
+        <div id="bubble" class="bubble" aria-live="polite"></div>
+        <div id="fx" class="fx" aria-hidden="true"></div>
+        <button type="button" id="cat" class="cat" data-mode="idle" aria-label="고양이 쓰다듬기"></button>
+      </div>
+      <div id="modes" class="mode-bar" aria-label="고양이 행동 고르기"></div>
+    </aside>
+
+    <div id="modal" class="modal" hidden></div>
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
