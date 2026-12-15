@@ -96,7 +96,7 @@ npx wrangler deploy
 
 ### 3. GitHub Pages 켜기
 
-저장소 **Settings → Pages** → Source: **Deploy from a branch** → 브랜치 `main`, 폴더 `/ (root)` → Save
+저장소 **Settings → Pages** → Source: **Deploy from a branch** → 위젯 파일이 있는 브랜치(보통 `main`), 폴더 `/ (root)` → Save
 
 몇 분 뒤 `https://wisek4110-byte.github.io/to-do-work-notion/` 에서 열려요.
 
