@@ -9,17 +9,26 @@ export const TABS = [
   { id: 'week', label: '주간', icon: '📅', title: '주별 일정' },
 ];
 
+// 빈티지 종이(크림·크라프트·세이지…) + 파스텔
 export const PAPER_SWATCHES = [
+  '#F5EFE0', '#E8D5B5', '#DFE5CC', '#F2D9D0', '#DCE3E6', '#E9E1EE',
   '#FFF0A8', '#FFE1B8', '#FFD3CC', '#FFD6E8', '#E6DAFF', '#CFE3FF',
   '#CDEFD6', '#E2F2C4', '#F3EAD8', '#E9E9EC', '#FFFFFF', '#3E3B39',
 ];
 
+// 메모장 색 한 번에 바꾸기
+export const PAPER_PRESETS = {
+  vintage: { name: '빈티지 종이', colors: { urgent: '#F2D9D0', basic: '#F5EFE0', priority: '#DFE5CC', due: '#E8D5B5', week: '#DCE3E6' } },
+  pastel: { name: '파스텔', colors: { urgent: '#FFD3CC', basic: '#FFF0A8', priority: '#CDEFD6', due: '#CFE3FF', week: '#E6DAFF' } },
+};
+
 export const DEFAULT_SETTINGS = {
-  v: 1,
+  v: 2,
   updatedAt: 0,
-  theme: 'light', // light | dark | auto
+  theme: 'light', // auto(◐) | light(☀) | dark(☽)
   mono: false, // 흑백(그레이스케일) 필터
-  tabColors: { urgent: '#FFD3CC', basic: '#FFF0A8', priority: '#CDEFD6', due: '#CFE3FF', week: '#E6DAFF' },
+  deco: true, // 메모장 꾸미기 (나뭇잎·테이프·뒤에 깔린 종이)
+  tabColors: { urgent: '#F2D9D0', basic: '#F5EFE0', priority: '#DFE5CC', due: '#E8D5B5', week: '#DCE3E6' },
   background: { mode: 'none', color: '#F6F1E7', url: '', version: 0, fit: 'cover', dim: 0 },
   cat: { preset: 'tuxedo', interval: 15, side: 'right' },
   music: { links: ['https://www.youtube.com/watch?v=jfKfPfyJRdk'], shuffle: false },
@@ -49,6 +58,18 @@ export function mergeSettings(base, patch) {
   }
   return out;
 }
+
+/** 예전 버전 설정 고치기: 색을 한 번도 안 바꿨다면(옛 기본 파스텔) 새 빈티지 종이 색으로 */
+function migrate(s) {
+  if ((s.v || 1) < 2) {
+    const old = PAPER_PRESETS.pastel.colors;
+    const same = Object.keys(old).every((k) => String(s.tabColors[k] || '').toLowerCase() === old[k].toLowerCase());
+    if (same) s.tabColors = { ...PAPER_PRESETS.vintage.colors };
+    s.v = 2;
+  }
+  return s;
+}
+const load = (raw) => migrate(mergeSettings(DEFAULT_SETTINGS, raw));
 
 function readJSON(key) {
   try {
@@ -107,7 +128,7 @@ export function cacheBackground(version, image) {
  *  - 다른 기기에서 바꾼 설정은 pull()로 가져옴 (더 최근 것이 이김)
  */
 export function createSettingsStore(api, onChange, onStatus = () => {}) {
-  let settings = mergeSettings(DEFAULT_SETTINGS, readJSON(LOCAL_KEY));
+  let settings = load(readJSON(LOCAL_KEY));
   let remote = api.mode === 'live' ? 'unknown' : 'demo';
 
   const status = (state, msg) => onStatus({ state, msg, remote });
@@ -140,7 +161,7 @@ export function createSettingsStore(api, onChange, onStatus = () => {}) {
       remote = 'ok';
       const theirs = r.settings;
       if (theirs && (theirs.updatedAt || 0) > (settings.updatedAt || 0)) {
-        settings = mergeSettings(DEFAULT_SETTINGS, theirs);
+        settings = load(theirs);
         writeJSON(LOCAL_KEY, settings);
         onChange(settings, 'remote');
         status('saved', '☁️ 다른 기기의 설정을 불러왔어요');
@@ -163,7 +184,7 @@ export function createSettingsStore(api, onChange, onStatus = () => {}) {
   }
 
   function replace(next) {
-    settings = mergeSettings(DEFAULT_SETTINGS, next);
+    settings = load(next);
     settings.updatedAt = Date.now();
     writeJSON(LOCAL_KEY, settings);
     onChange(settings, 'local');

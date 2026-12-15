@@ -1,6 +1,7 @@
 // 고양이 행동 결정: 언제 어떤 행동을 할지, 눌렀을 때 무엇을 할지
 import { CAT_MODES } from './cat.js';
 import { esc } from './util.js';
+import { unfold, creaseBackground } from './crumple.js';
 
 function inLunch(lunch, now = new Date()) {
   const toMin = (s) => {
@@ -28,11 +29,28 @@ export function createBrain({ cat, bubble, modeBar, fxLayer, music, getSettings,
   };
 
   function say(html, { sticky = false } = {}) {
+    bubble.dataset.kind = 'talk';
     bubble.innerHTML = html;
     bubble.classList.remove('pop');
     bubble.getBoundingClientRect();
     bubble.classList.add('pop', 'show');
     bubble.classList.toggle('sticky', sticky);
+  }
+
+  // 명언은 '기본' 메모장 색의 쪽지로: 구겨진 종이가 펴지면서 나타남
+  function sayQuote(q) {
+    const seed = (Date.now() ^ (q.text.length * 2654435761)) >>> 0;
+    bubble.dataset.kind = 'quote';
+    bubble.classList.remove('pop');
+    bubble.innerHTML = `<figure class="qnote">
+        <span class="qtape" aria-hidden="true"></span>
+        <i class="qcrease" aria-hidden="true" style="background:${creaseBackground(seed)}"></i>
+        <blockquote class="qtext">${esc(q.text)}</blockquote>
+        ${q.source ? `<figcaption class="qsrc">— ${esc(q.source)}</figcaption>` : ''}
+      </figure>`;
+    bubble.classList.add('show', 'sticky');
+    const note = bubble.querySelector('.qnote');
+    unfold(note, { seed, text: [...note.querySelectorAll('.qtext, .qsrc')], crease: note.querySelector('.qcrease') });
   }
 
   async function nextQuote() {
@@ -53,7 +71,7 @@ export function createBrain({ cat, bubble, modeBar, fxLayer, music, getSettings,
     if (quotes.length > 1 && quotes[i] === lastQuote && quoteOrder.length) i = quoteOrder.pop();
     lastQuote = quotes[i];
     const q = quotes[i];
-    say(`<span class="quote">“${esc(q.text)}”</span>${q.source ? `<span class="quote-src">— ${esc(q.source)}</span>` : ''}`, { sticky: true });
+    sayQuote(q);
   }
 
   function idleLine() {
@@ -188,6 +206,7 @@ export function createBrain({ cat, bubble, modeBar, fxLayer, music, getSettings,
     restart,
     click,
     setMode,
+    say,
     refresh() {
       // 데이터가 바뀌었을 때 (긴급 생김/사라짐, 점심시간 등)
       const modes = available();

@@ -148,3 +148,41 @@ export function notionColor(name) {
 export function uid() {
   return 'local-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
+
+/* ── 종이 모양 ── */
+/** 같은 seed면 늘 같은 값을 주는 난수 (메모장마다 찢어진 모양이 매번 바뀌지 않게) */
+export function seeded(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+
+/**
+ * 찢어진 종이 테두리 clip-path.
+ * edges: 각 변이 얼마나 들쭉날쭉한지(px). 0이면 곧은 변.
+ * 이웃 점과 이어지게(random walk) 흔들어서 실제로 찢은 것처럼 보이게 함
+ */
+export function tornPath(seed, { top = 0, right = 0, bottom = 0, left = 0, step = 1.4 } = {}) {
+  const rnd = seeded(seed);
+  const pts = [];
+  const walk = (amp) => {
+    let v = amp / 2;
+    return () => {
+      v += (rnd() - 0.5) * amp * 0.9;
+      v = Math.max(0, Math.min(amp, v));
+      return Math.max(0, v + (rnd() - 0.5) * amp * 0.25).toFixed(1);
+    };
+  };
+  const side = (amp, fn) => {
+    const off = walk(amp);
+    const n = amp ? Math.round(100 / (step * (0.7 + rnd() * 0.6))) : 1;
+    for (let i = 0; i < n; i++) {
+      const p = amp ? Math.max(0, Math.min(100, (i / n) * 100 + (rnd() - 0.5) * step * 0.5)) : 0;
+      fn(p.toFixed(2), amp ? off() : 0);
+    }
+  };
+  side(top, (p, o) => pts.push(`${p}% ${o}px`));
+  side(right, (p, o) => pts.push(`calc(100% - ${o}px) ${p}%`));
+  side(bottom, (p, o) => pts.push(`${(100 - p).toFixed(2)}% calc(100% - ${o}px)`));
+  side(left, (p, o) => pts.push(`${o}px ${(100 - p).toFixed(2)}%`));
+  return `polygon(${pts.join(',')})`;
+}

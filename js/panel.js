@@ -1,8 +1,15 @@
 // 설정 창
-import { TABS, PAPER_SWATCHES, DEFAULT_SETTINGS, embedUrl, saveConnection } from './settings.js';
+import { TABS, PAPER_SWATCHES, PAPER_PRESETS, DEFAULT_SETTINGS, embedUrl, saveConnection, mergeSettings } from './settings.js';
 import { CAT_PRESETS, catId, catImage } from './cat.js';
 import { openModal } from './forms.js';
 import { esc } from './util.js';
+
+// 위쪽 테마 버튼과 같은 선 아이콘 (◐ 자동 · ☀ 라이트 · ☽ 다크)
+const ICON = {
+  auto: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path class="fill" d="M12 4a8 8 0 0 0 0 16z"/></svg>',
+  light: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.35 5.35l1.6 1.6M17.05 17.05l1.6 1.6M5.35 18.65l1.6-1.6M17.05 6.95l1.6-1.6"/></svg>',
+  dark: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 14.6A8 8 0 1 1 9.4 4.4a6.4 6.4 0 0 0 10.2 10.2z"/></svg>',
+};
 
 const seg = (name, value, options) =>
   `<div class="seg" role="radiogroup">${options
@@ -41,9 +48,21 @@ export async function shrinkImage(file, maxSide = 1600) {
   }
 }
 
-export function openSettings(modal, ctx) {
-  const { store, conn, api, onBackgroundFile, onBackgroundRemove, toast } = ctx;
-  const s = store.get();
+/**
+ * 설정 창
+ *  - 바꾸는 동안에는 화면에 미리보기만 하고, [저장]을 눌러야 이 기기 + 서버에 저장됨
+ *  - [취소]·✕·Esc 로 닫으면 저장하기 전 상태로 되돌림
+ *  ctx.preview(draft, bgImage)  미리보기
+ *  ctx.saveBackgroundImage(dataUrl) → version,  ctx.deleteBackgroundImage()
+ */
+export function openSettings(modal, ctx, start = null) {
+  const { store, conn, api, toast } = ctx;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  let draft = clone(start ? start.draft : store.get());
+  let pendingImage = start ? start.pendingImage : null; // 새로 고른 배경 이미지 (저장 전)
+  let pendingRemove = start ? start.pendingRemove : false;
+  let dirty = !!start;
+  const s = draft;
 
   const paperRows = TABS.map(
     (t) => `
@@ -67,21 +86,23 @@ export function openSettings(modal, ctx) {
     : remote === 'nokv'
       ? '서버에 설정 저장소(Upstash Redis)가 연결되지 않아 <b>이 기기에만</b> 저장돼요.'
       : '☁️ 설정은 서버에 저장되어 <b>어느 기기에서나 똑같이</b> 보여요.';
+  const saveHint = ' 바꾼 뒤 맨 아래 <b>저장</b>을 눌러야 적용돼요.';
 
   const html = `
   <header class="m-head"><h2 id="m-title">⚙️ 위젯 설정</h2><button type="button" class="icon-btn" data-close aria-label="닫기">✕</button></header>
   <div class="m-form settings">
-    <p class="sync-note">${syncText}</p>
+    <p class="sync-note">${syncText}${saveHint}</p>
 
     <section><h3>🎨 화면</h3>
-      <div class="field"><span class="lbl">밝기 모드</span>${seg('theme', s.theme, [['light', '☀️ 라이트'], ['dark', '🌙 다크'], ['auto', '🖥️ 기기 설정 따라']])}</div>
+      <div class="field"><span class="lbl">테마 <small>오른쪽 위 버튼으로도 ${ICON.auto} → ${ICON.light} → ${ICON.dark} 순서로 바뀌어요</small></span>${seg('theme', s.theme, [['auto', `${ICON.auto} 자동`], ['light', `${ICON.light} 라이트`], ['dark', `${ICON.dark} 다크`]])}</div>
       <label class="check-line"><input type="checkbox" name="mono"${s.mono ? ' checked' : ''}> 흑백(그레이스케일)으로 보기</label>
+      <label class="check-line"><input type="checkbox" name="deco"${s.deco !== false ? ' checked' : ''}> 메모장 꾸미기 (나뭇잎 · 테이프 · 뒤에 깔린 종이)</label>
       <div class="field"><span class="lbl">위젯 배경</span>${seg('bgmode', s.background.mode, [['none', '투명'], ['color', '단색'], ['image', '이미지'], ['url', '이미지 주소']])}</div>
       <div class="bg-opts" data-for="color"><input type="color" name="bgcolor" value="${esc(s.background.color)}" aria-label="배경 색"></div>
       <div class="bg-opts" data-for="image">
         <label class="file-btn">🖼️ 이미지 올리기<input type="file" name="bgfile" accept="image/*" hidden></label>
         <button type="button" class="ghost-btn" data-act="bg-remove">이미지 지우기</button>
-        <p class="note">${live ? '올린 이미지는 서버에 저장되어 다른 기기에서도 보여요.' : '노션 연결 전에는 이 기기에만 저장돼요.'}</p>
+        <p class="note">${live ? '저장하면 이미지가 서버에 올라가 다른 기기에서도 보여요.' : '노션 연결 전에는 이 기기에만 저장돼요.'}</p>
       </div>
       <div class="bg-opts" data-for="url"><input type="url" name="bgurl" placeholder="https://… 이미지 주소" value="${esc(s.background.url)}"></div>
       <div class="bg-opts" data-for="image url">
@@ -90,7 +111,13 @@ export function openSettings(modal, ctx) {
       </div>
     </section>
 
-    <section><h3>📒 메모장 색</h3>${paperRows}</section>
+    <section><h3>📒 메모장 색</h3>
+      <div class="inline wrap preset-row"><span class="lbl">한 번에</span>${Object.entries(PAPER_PRESETS)
+        .map(([id, p]) => `<button type="button" class="ghost-btn paper-preset" data-paper="${id}"><span class="pp-dots">${Object.values(p.colors).map((c) => `<i style="background:${c}"></i>`).join('')}</span>${p.name}</button>`)
+        .join('')}</div>
+      ${paperRows}
+      <p class="note">💬 고양이가 읽어주는 명언 쪽지는 <b>기본</b> 메모장과 같은 색이에요.</p>
+    </section>
 
     <section><h3>🐱 고양이</h3>
       <div class="cat-presets">${catPresets}</div>
@@ -135,12 +162,39 @@ export function openSettings(modal, ctx) {
         <button type="button" class="ghost-btn danger" data-act="reset">기본값으로</button>
       </div>
     </section>
+
+    <footer class="m-foot set-foot">
+      <span class="dirty-note" hidden>● 저장하지 않은 변경이 있어요</span>
+      <button type="button" class="ghost-btn" data-close>취소</button>
+      <button type="button" class="primary-btn" data-act="save">저장</button>
+    </footer>
   </div>`;
+
+  const revert = () => ctx.preview(store.get());
+  let closeFn = null;
 
   return openModal(modal, html, {
     wide: true,
-    onOpen(card) {
+    beforeClose() {
+      if (dirty && !window.confirm('저장하지 않은 변경이 있어요.\n저장하지 않고 닫을까요?')) return false;
+      if (dirty) revert();
+      return true;
+    },
+    onOpen(card, close) {
+      closeFn = close;
       const q = (sel) => card.querySelector(sel);
+      const markDirty = () => {
+        dirty = true;
+        q('.dirty-note').hidden = false;
+      };
+      if (dirty) q('.dirty-note').hidden = false;
+      // 미리보기만: 저장은 [저장] 버튼에서
+      const change = (patch) => {
+        draft = mergeSettings(draft, patch);
+        markDirty();
+        ctx.preview(draft, draft.background.mode === 'image' ? pendingImage : null);
+      };
+      if (start) ctx.preview(draft, draft.background.mode === 'image' ? pendingImage : null);
       const val = (name) => (card.querySelector(`[name="${name}"]:checked`) || card.querySelector(`[name="${name}"]`) || {}).value;
 
       const showBgOpts = () => {
@@ -149,7 +203,7 @@ export function openSettings(modal, ctx) {
       };
       showBgOpts();
 
-      const bg = () => ({ ...store.get().background });
+      const bg = () => ({ ...draft.background });
       const copy = async (text, ok) => {
         try {
           await navigator.clipboard.writeText(text);
@@ -159,38 +213,75 @@ export function openSettings(modal, ctx) {
         }
       };
 
+      // 글자 칸은 바로 저장 버튼을 눌러도 빠지지 않게 한 번 더 읽음
+      const readFields = () => {
+        const links = (val('music') || '').split('\n').map((x) => x.trim()).filter(Boolean);
+        const menu = (val('menuUrl') || '').trim();
+        draft = mergeSettings(draft, {
+          music: { ...draft.music, links },
+          menuUrl: menu || DEFAULT_SETTINGS.menuUrl,
+          lunch: { start: val('lunchStart') || '11:00', end: val('lunchEnd') || '14:00' },
+          cat: { ...draft.cat, interval: Math.max(5, Number(val('interval')) || 15) },
+        });
+      };
+
+      async function save(btn) {
+        readFields();
+        btn.disabled = true;
+        btn.textContent = '저장 중…';
+        try {
+          if (pendingImage && draft.background.mode === 'image') {
+            const version = await ctx.saveBackgroundImage(pendingImage);
+            draft = mergeSettings(draft, { background: { ...draft.background, version } });
+          } else if (pendingRemove) {
+            await ctx.deleteBackgroundImage();
+          }
+          store.replace(draft);
+          dirty = false;
+          closeFn(true);
+          toast(live && store.remote() !== 'nokv' ? '설정을 저장했어요 ☁️ 어느 기기에서나 똑같이 보여요' : '설정을 저장했어요');
+        } catch (ex) {
+          btn.disabled = false;
+          btn.textContent = '저장';
+          toast('저장하지 못했어요: ' + ex.message);
+        }
+      }
+
       card.addEventListener('change', async (e) => {
         const t = e.target;
         switch (t.name) {
           case 'theme':
-            return store.update({ theme: t.value });
+            return change({ theme: t.value });
           case 'mono':
-            return store.update({ mono: t.checked });
+            return change({ mono: t.checked });
+          case 'deco':
+            return change({ deco: t.checked });
           case 'bgmode':
             showBgOpts();
-            if (t.value === 'image' && !store.get().background.version) {
+            if (t.value === 'image' && !draft.background.version && !pendingImage) {
               q('[name=bgfile]').click();
               return;
             }
-            return store.update({ background: { ...bg(), mode: t.value } });
+            return change({ background: { ...bg(), mode: t.value } });
           case 'bgcolor':
-            return store.update({ background: { ...bg(), mode: 'color', color: t.value } });
+            return change({ background: { ...bg(), mode: 'color', color: t.value } });
           case 'bgurl': {
             const u = t.value.trim();
             if (u && !/^https:\/\//i.test(u)) return toast('https:// 로 시작하는 이미지 주소를 넣어주세요');
-            return store.update({ background: { ...bg(), mode: 'url', url: u } });
+            return change({ background: { ...bg(), mode: 'url', url: u } });
           }
           case 'bgfit':
-            return store.update({ background: { ...bg(), fit: t.value } });
+            return change({ background: { ...bg(), fit: t.value } });
           case 'bgdim':
-            return store.update({ background: { ...bg(), dim: Number(t.value) } });
+            return change({ background: { ...bg(), dim: Number(t.value) } });
           case 'bgfile': {
             const file = t.files && t.files[0];
             if (!file) return;
             try {
-              toast('이미지 올리는 중…');
-              await onBackgroundFile(file);
-              toast('배경 이미지를 바꿨어요 🖼️');
+              pendingImage = await shrinkImage(file);
+              pendingRemove = false;
+              change({ background: { ...bg(), mode: 'image' } });
+              toast('미리보기 중이에요. 저장을 누르면 적용돼요 🖼️');
             } catch (ex) {
               toast(ex.message);
             }
@@ -198,26 +289,26 @@ export function openSettings(modal, ctx) {
             return;
           }
           case 'interval':
-            return store.update({ cat: { ...store.get().cat, interval: Math.max(5, Number(t.value) || 15) } });
+            return change({ cat: { ...draft.cat, interval: Math.max(5, Number(t.value) || 15) } });
           case 'side':
-            return store.update({ cat: { ...store.get().cat, side: t.value } });
+            return change({ cat: { ...draft.cat, side: t.value } });
           case 'music':
-            return store.update({ music: { ...store.get().music, links: t.value.split('\n').map((x) => x.trim()).filter(Boolean) } });
+            return change({ music: { ...draft.music, links: t.value.split('\n').map((x) => x.trim()).filter(Boolean) } });
           case 'shuffle':
-            return store.update({ music: { ...store.get().music, shuffle: t.checked } });
+            return change({ music: { ...draft.music, shuffle: t.checked } });
           case 'menuUrl':
-            return store.update({ menuUrl: t.value.trim() || DEFAULT_SETTINGS.menuUrl });
+            return change({ menuUrl: t.value.trim() || DEFAULT_SETTINGS.menuUrl });
           case 'lunchStart':
           case 'lunchEnd':
-            return store.update({ lunch: { start: val('lunchStart') || '11:00', end: val('lunchEnd') || '14:00' } });
+            return change({ lunch: { start: val('lunchStart') || '11:00', end: val('lunchEnd') || '14:00' } });
           case 'urgentToday':
-            return store.update({ urgentToday: t.checked });
+            return change({ urgentToday: t.checked });
           default:
             if (t.type === 'color' && t.closest('.paper-row')) {
               const tab = t.closest('.paper-row').dataset.tab;
               t.closest('.swatches').querySelectorAll('.sw').forEach((b) => b.classList.remove('on'));
               t.closest('.sw').classList.add('on');
-              return store.update({ tabColors: { ...store.get().tabColors, [tab]: t.value } });
+              return change({ tabColors: { ...draft.tabColors, [tab]: t.value } });
             }
         }
       });
@@ -233,21 +324,36 @@ export function openSettings(modal, ctx) {
           row.querySelectorAll('.sw').forEach((b) => b.classList.remove('on'));
           sw.classList.add('on');
           row.querySelector('input[type=color]').value = sw.dataset.color;
-          return store.update({ tabColors: { ...store.get().tabColors, [row.dataset.tab]: sw.dataset.color } });
+          return change({ tabColors: { ...draft.tabColors, [row.dataset.tab]: sw.dataset.color } });
+        }
+        const pp = e.target.closest('.paper-preset');
+        if (pp) {
+          const colors = PAPER_PRESETS[pp.dataset.paper].colors;
+          change({ tabColors: { ...draft.tabColors, ...colors } });
+          card.querySelectorAll('.paper-row').forEach((row) => {
+            const c = String(colors[row.dataset.tab] || '').toLowerCase();
+            row.querySelectorAll('.sw[data-color]').forEach((b) => b.classList.toggle('on', b.dataset.color.toLowerCase() === c));
+            if (c) row.querySelector('input[type=color]').value = c;
+          });
+          return toast(`메모장을 ${PAPER_PRESETS[pp.dataset.paper].name} 색으로 바꿨어요`);
         }
         const cp = e.target.closest('.cat-sw');
         if (cp) {
           card.querySelectorAll('.cat-sw').forEach((b) => b.classList.toggle('on', b === cp));
-          return store.update({ cat: { ...store.get().cat, preset: cp.dataset.preset } });
+          return change({ cat: { ...draft.cat, preset: cp.dataset.preset } });
         }
         const act = e.target.closest('[data-act]');
         if (!act) return;
         switch (act.dataset.act) {
           case 'bg-remove':
-            await onBackgroundRemove();
+            pendingImage = null;
+            pendingRemove = true;
+            change({ background: { ...bg(), mode: 'none', version: 0 } });
             card.querySelector('[name=bgmode][value=none]').checked = true;
             showBgOpts();
-            return toast('배경 이미지를 지웠어요');
+            return toast('저장을 누르면 배경 이미지가 지워져요');
+          case 'save':
+            return save(act);
           case 'conn-save': {
             const next = { api: val('api').trim(), key: val('key').trim() };
             if (next.api && !/^https:\/\//i.test(next.api)) return toast('서버 주소는 https:// 로 시작해야 해요');
@@ -267,25 +373,26 @@ export function openSettings(modal, ctx) {
             return copy(embedUrl(next), '임베드 주소를 복사했어요 📋');
           }
           case 'export':
-            return copy(btoa(unescape(encodeURIComponent(JSON.stringify(store.get())))), '설정을 복사했어요. 다른 곳에서 붙여넣기 하세요');
+            return copy(btoa(unescape(encodeURIComponent(JSON.stringify(draft)))), '설정을 복사했어요. 다른 곳에서 붙여넣기 하세요');
           case 'import': {
             const text = window.prompt('복사해 둔 설정을 붙여넣으세요');
             if (!text) return;
             try {
               const obj = JSON.parse(decodeURIComponent(escape(atob(text.trim()))));
-              store.replace(obj);
-              toast('설정을 불러왔어요');
-              ctx.reopen();
+              const next = mergeSettings(DEFAULT_SETTINGS, obj);
+              closeFn(true);
+              ctx.reopen({ draft: next, pendingImage: null, pendingRemove: false });
+              toast('설정을 불러왔어요. 저장을 누르면 적용돼요');
             } catch {
               toast('설정 형식이 올바르지 않아요');
             }
             return;
           }
           case 'reset':
-            if (!window.confirm('모든 설정을 처음 상태로 되돌릴까요?')) return;
-            store.reset();
-            toast('기본 설정으로 되돌렸어요');
-            return ctx.reopen();
+            if (!window.confirm('모든 설정을 처음 상태로 되돌릴까요?\n(저장을 눌러야 적용돼요)')) return;
+            closeFn(true);
+            ctx.reopen({ draft: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), pendingImage: null, pendingRemove: false });
+            return toast('기본값을 미리보기 중이에요. 저장을 누르면 적용돼요');
         }
       });
     },

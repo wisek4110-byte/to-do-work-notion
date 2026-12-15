@@ -556,7 +556,7 @@ function shiftDate(ymd, days) {
 
 /* ───────────── 명언 · 책 구절 ───────────── */
 
-const SOURCE_HINT = /(출처|저자|작가|책|도서|author|source|book|by|인물|말한)/i;
+const SOURCE_HINT = /(이름|출처|저자|작가|책|도서|author|source|book|name|by|인물|말한)/i;
 const QUOTE_HINT = /(구절|문장|명언|내용|quote|text|글귀|말씀)/i;
 
 async function quotes(env, fresh) {

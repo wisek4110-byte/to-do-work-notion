@@ -75,6 +75,7 @@ export function demoEvents() {
 }
 
 export const DEMO_QUOTES = [
+  { text: '삶이 있는 한 희망은 있다', source: '키케로' },
   { text: '천 리 길도 한 걸음부터.', source: '속담' },
   { text: '시작이 반이다.', source: '속담' },
   { text: '티끌 모아 태산.', source: '속담' },

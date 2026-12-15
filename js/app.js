@@ -5,10 +5,10 @@ import { createCat } from './cat.js';
 import { createBrain } from './brain.js';
 import { createMusic } from './music.js';
 import { openTaskForm, openEventForm } from './forms.js';
-import { openSettings, shrinkImage } from './panel.js';
+import { openSettings } from './panel.js';
 import {
   esc, ymd, todayYmd, addDays, daysBetween, weekStart, weekLabel, localYmd, timeText, shortDate,
-  cmp, paperPalette, notionColor, DOW, parseYmd,
+  cmp, paperPalette, notionColor, DOW, parseYmd, tornPath,
 } from './util.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -356,12 +356,15 @@ function renderWeek() {
 const sheets = {};
 
 function buildSheets() {
-  for (const t of TABS) {
+  TABS.forEach((t, n) => {
     const el = document.createElement('section');
     el.className = 'sheet';
     el.dataset.tab = t.id;
+    // 메모장마다 조금씩 다르게 찢어진 종이 (오른쪽·아래가 찢긴 모양)
+    el.style.setProperty('--torn', tornPath(41 + n * 17, { top: 0.8, right: 5, bottom: 4.5, left: 0.6 }));
     const isWeek = t.id === 'week';
     el.innerHTML = `
+      <div class="paper" aria-hidden="true"></div>
       <button type="button" class="sheet-tab" data-tab="${t.id}"><span class="tab-ic">${t.icon}</span><span class="tab-lb">${t.label}</span><span class="count"></span></button>
       <div class="sheet-inner">
         <header class="sheet-head">
@@ -381,7 +384,10 @@ function buildSheets() {
       </div>`;
     els.stack.appendChild(el);
     sheets[t.id] = el;
-  }
+  });
+  // 메모장 뒤에 깔린 종이 조각들
+  $('.scrap.kraft').style.clipPath = tornPath(7, { top: 4, right: 5, bottom: 5, left: 4, step: 1.8 });
+  $('.scrap.print').style.clipPath = tornPath(23, { top: 4, right: 5, bottom: 4, left: 5, step: 1.8 });
 }
 
 function visibleTabs() {
@@ -561,10 +567,7 @@ async function toggleTask(id) {
 function catCheer() {
   const left = stats().remaining;
   if (!brain) return;
-  els.bubble.innerHTML = left ? `잘했어요! 이제 <b>${left}</b>개 남았다옹 🐾` : '다 끝냈다옹!! 최고야 ✨🎉';
-  els.bubble.classList.remove('pop');
-  els.bubble.getBoundingClientRect();
-  els.bubble.classList.add('pop', 'show');
+  brain.say(left ? `잘했어요! 이제 <b>${left}</b>개 남았다옹 🐾` : '다 끝냈다옹!! 최고야 ✨🎉');
   cat.poke();
 }
 
@@ -621,29 +624,45 @@ function addEvent(defaults = {}) {
 }
 
 /* ───────────── 설정 적용 ───────────── */
+// 테마 버튼: ◐ 자동 → ☀ 라이트 → ☽ 다크 → ◐ …
+const THEME_NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
+const THEME_NAME = { auto: '자동 (기기 설정 따라)', light: '라이트', dark: '다크' };
+
 let lastInterval = null;
-function applySettings(s, source) {
+// source: 'local' | 'remote' | 'preview'(설정 창에서 저장 전 미리보기), bgImage: 미리보기용 배경 이미지
+function applySettings(s, source, bgImage = null) {
   const root = document.documentElement;
-  const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const mode = THEME_NEXT[s.theme] ? s.theme : 'light';
+  const dark = mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   root.dataset.theme = dark ? 'dark' : 'light';
   root.classList.toggle('mono', !!s.mono);
-  $('#btn-theme').textContent = dark ? '☀️' : '🌙';
-  $('#btn-theme').title = dark ? '라이트 모드로' : '다크 모드로';
+  const tb = $('#btn-theme');
+  tb.dataset.mode = mode;
+  tb.title = `화면: ${THEME_NAME[mode]} · 누르면 ${THEME_NAME[THEME_NEXT[mode]]}`;
 
   for (const t of TABS) {
-    const p = paperPalette(s.tabColors[t.id] || '#FFF0A8', dark);
+    const p = paperPalette(s.tabColors[t.id] || '#F5EFE0', dark);
     const el = sheets[t.id];
     for (const [k, v] of Object.entries(p)) el.style.setProperty('--' + k, v);
   }
+  // 명언 메모는 '기본' 메모장과 같은 색
+  const q = paperPalette(s.tabColors.basic || '#F5EFE0', dark);
+  for (const k of ['paper', 'ink', 'sub', 'line']) els.app.style.setProperty('--q-' + k, q[k]);
+  els.app.classList.toggle('no-deco', s.deco === false);
+  els.app.classList.toggle('has-bg', s.background.mode !== 'none');
   els.app.classList.toggle('cat-left', s.cat.side === 'left');
   if (cat) cat.setCoat(s.cat.preset);
-  applyBackground(s);
-  if (brain && s.cat.interval !== lastInterval) brain.restart();
-  lastInterval = s.cat.interval;
+  applyBackground(s, bgImage);
+  if (source !== 'preview') {
+    if (brain && s.cat.interval !== lastInterval) brain.restart();
+    lastInterval = s.cat.interval;
+  }
   if (source) renderAll();
 }
 
-async function applyBackground(s) {
+let bgSeq = 0;
+async function applyBackground(s, previewImage = null) {
+  const seq = ++bgSeq; // 늦게 도착한 이전 요청이 덮어쓰지 않게
   const bg = s.background;
   const layer = els.bg;
   layer.style.backgroundImage = '';
@@ -653,6 +672,7 @@ async function applyBackground(s) {
   layer.hidden = bg.mode === 'none';
   if (bg.mode === 'color') layer.style.backgroundColor = bg.color;
   else if (bg.mode === 'url' && /^https:\/\//i.test(bg.url)) layer.style.backgroundImage = `url(${JSON.stringify(bg.url)})`;
+  else if (bg.mode === 'image' && previewImage) layer.style.backgroundImage = `url(${JSON.stringify(previewImage)})`;
   else if (bg.mode === 'image') {
     const c = cachedBackground();
     if (c && c.image && (c.version === bg.version || api.mode !== 'live')) {
@@ -660,7 +680,7 @@ async function applyBackground(s) {
     } else if (api.mode === 'live') {
       try {
         const r = await api.getBackground();
-        if (r.image) {
+        if (r.image && seq === bgSeq) {
           cacheBackground(r.version, r.image);
           layer.style.backgroundImage = `url(${JSON.stringify(r.image)})`;
         }
@@ -671,18 +691,18 @@ async function applyBackground(s) {
   }
 }
 
-async function uploadBackground(file) {
-  const image = await shrinkImage(file);
+// 설정 창의 [저장]에서 부름: 이미지를 서버(+이 기기)에 올리고 버전 번호를 돌려줌
+async function saveBackgroundImage(image) {
   let version = Date.now();
   if (api.mode === 'live' && store.remote() !== 'nokv') {
     const r = await api.putBackground(image);
     version = r.version || version;
   }
   cacheBackground(version, image);
-  store.update({ background: { ...S().background, mode: 'image', version } });
+  return version;
 }
 
-async function removeBackground() {
+async function deleteBackgroundImage() {
   if (api.mode === 'live' && store.remote() !== 'nokv') {
     try {
       await api.putBackground(null);
@@ -695,7 +715,6 @@ async function removeBackground() {
   } catch {
     /* 무시 */
   }
-  store.update({ background: { ...S().background, mode: 'none', version: 0 } });
 }
 
 /* ───────────── 알림 ───────────── */
@@ -795,18 +814,23 @@ els.music.addEventListener('click', (e) => {
   if (b.dataset.music === 'stop') music.stop();
 });
 
-function openSettingsPanel() {
-  openSettings(els.modal, {
-    store,
-    conn,
-    api,
-    toast,
-    onBackgroundFile: uploadBackground,
-    onBackgroundRemove: removeBackground,
-    reopen: () => setTimeout(openSettingsPanel, 50),
-  });
+function openSettingsPanel(start = null) {
+  openSettings(
+    els.modal,
+    {
+      store,
+      conn,
+      api,
+      toast,
+      preview: (draft, bgImage) => applySettings(draft, 'preview', bgImage),
+      saveBackgroundImage,
+      deleteBackgroundImage,
+      reopen: (next) => setTimeout(() => openSettingsPanel(next), 50),
+    },
+    start
+  );
 }
-$('#btn-settings').addEventListener('click', openSettingsPanel);
+$('#btn-settings').addEventListener('click', () => openSettingsPanel());
 $('#btn-refresh').addEventListener('click', async (e) => {
   e.currentTarget.classList.add('spin');
   state.sessionDone.clear();
@@ -818,8 +842,7 @@ $('#btn-refresh').addEventListener('click', async (e) => {
   toast('새로고침 했어요 🐾');
 });
 $('#btn-theme').addEventListener('click', () => {
-  const dark = document.documentElement.dataset.theme === 'dark';
-  store.update({ theme: dark ? 'light' : 'dark' });
+  store.update({ theme: THEME_NEXT[S().theme] || 'auto' });
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => S().theme === 'auto' && applySettings(S()));
 

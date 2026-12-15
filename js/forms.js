@@ -1,22 +1,33 @@
 // 할 일 추가 · 일정 추가 창
 import { esc, notionColor, pad } from './util.js';
 
-function openModal(modal, html, { onOpen, wide } = {}) {
+/**
+ * 창 열기. beforeClose()가 false를 돌려주면 닫지 않음 (저장 안 한 설정 확인용).
+ * close(true)는 확인 없이 바로 닫기
+ */
+function openModal(modal, html, { onOpen, wide, beforeClose } = {}) {
+  if (modal._close) modal._close(true); // 이전 창의 이벤트 정리
   modal.innerHTML = `<div class="modal-back" data-close></div><div class="modal-card${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="m-title">${html}</div>`;
   modal.hidden = false;
   const card = modal.querySelector('.modal-card');
-  const close = () => {
-    modal.hidden = true;
-    modal.innerHTML = '';
-    document.removeEventListener('keydown', onKey);
-  };
   const onKey = (e) => {
     if (e.key === 'Escape') close();
   };
-  document.addEventListener('keydown', onKey);
-  modal.addEventListener('click', (e) => {
+  const onClick = (e) => {
     if (e.target.closest('[data-close]')) close();
-  });
+  };
+  function close(force = false) {
+    if (!force && beforeClose && beforeClose() === false) return false;
+    modal.hidden = true;
+    modal.innerHTML = '';
+    document.removeEventListener('keydown', onKey);
+    modal.removeEventListener('click', onClick);
+    if (modal._close === close) modal._close = null;
+    return true;
+  }
+  modal._close = close;
+  document.addEventListener('keydown', onKey);
+  modal.addEventListener('click', onClick);
   if (onOpen) onOpen(card, close);
   const first = card.querySelector('input:not([type=hidden]), textarea, select');
   if (first) setTimeout(() => first.focus(), 30);
