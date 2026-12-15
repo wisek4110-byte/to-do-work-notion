@@ -636,7 +636,7 @@ function applySettings(s, source) {
     for (const [k, v] of Object.entries(p)) el.style.setProperty('--' + k, v);
   }
   els.app.classList.toggle('cat-left', s.cat.side === 'left');
-  if (cat) cat.setColors(s.cat.preset, s.cat.custom);
+  if (cat) cat.setCoat(s.cat.preset);
   applyBackground(s);
   if (brain && s.cat.interval !== lastInterval) brain.restart();
   lastInterval = s.cat.interval;

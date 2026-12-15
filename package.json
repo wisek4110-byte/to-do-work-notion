@@ -1,0 +1,7 @@
+{
+  "name": "todo-cat-widget",
+  "private": true,
+  "type": "module",
+  "description": "노션 임베드용 투두 고양이 위젯 (화면 + 노션 연결 서버)",
+  "engines": { "node": ">=18" }
+}

@@ -1,6 +1,6 @@
 // 설정 창
 import { TABS, PAPER_SWATCHES, DEFAULT_SETTINGS, embedUrl, saveConnection } from './settings.js';
-import { CAT_PRESETS, MY_CAT } from './cat.js';
+import { CAT_PRESETS, catId, catImage } from './cat.js';
 import { openModal } from './forms.js';
 import { esc } from './util.js';
 
@@ -55,21 +55,17 @@ export function openSettings(modal, ctx) {
     </div>`
   ).join('');
 
-  const myCat = `<button type="button" class="cat-sw mine${s.cat.preset === 'mine' ? ' on' : ''}" data-preset="mine"><img src="${MY_CAT.thumb}" alt=""><span>${MY_CAT.name}</span></button>`;
-  const catPresets = myCat + Object.entries(CAT_PRESETS)
-    .map(
-      ([id, p]) => `<button type="button" class="cat-sw${s.cat.preset === id && !s.cat.custom ? ' on' : ''}" data-preset="${id}" style="--f:${p.fur};--s:${p.stripe === 'transparent' ? p.fur : p.stripe};--b:${p.belly};--p1:${p.patch1 || p.fur};--p2:${p.patch2 || p.fur}"><i></i><span>${p.name}</span></button>`
-    )
+  const curCat = catId(s.cat.preset);
+  const catPresets = Object.entries(CAT_PRESETS)
+    .map(([id, p]) => `<button type="button" class="cat-sw${curCat === id ? ' on' : ''}" data-preset="${id}"><img src="${catImage(id)}" alt="" loading="lazy"><span>${p.name}</span></button>`)
     .join('');
-  const custom = s.cat.custom || {};
-  const base = CAT_PRESETS[s.cat.preset] || CAT_PRESETS.cheese; // '내 고양이'일 때는 치즈 색에서 시작
 
   const live = api.mode === 'live';
   const remote = store.remote();
   const syncText = !live
     ? '노션 연결 전이라 설정이 <b>이 기기에만</b> 저장돼요.'
     : remote === 'nokv'
-      ? 'Worker에 KV(SETTINGS)가 연결되지 않아 <b>이 기기에만</b> 저장돼요.'
+      ? '서버에 설정 저장소(Upstash Redis)가 연결되지 않아 <b>이 기기에만</b> 저장돼요.'
       : '☁️ 설정은 서버에 저장되어 <b>어느 기기에서나 똑같이</b> 보여요.';
 
   const html = `
@@ -98,16 +94,6 @@ export function openSettings(modal, ctx) {
 
     <section><h3>🐱 고양이</h3>
       <div class="cat-presets">${catPresets}</div>
-      <p class="note">‘내 고양이’는 직접 그린 그림이에요. 다른 고양이는 털 색을 바꿀 수 있어요.</p>
-      <details class="custom-cat"${s.cat.custom ? ' open' : ''}><summary>털 색 직접 고르기 (그림 고양이)</summary>
-        <div class="inline wrap">
-          <label class="mini">털 <input type="color" name="c-fur" value="${esc(custom.fur || base.fur)}"></label>
-          <label class="mini">무늬 <input type="color" name="c-stripe" value="${esc(custom.stripe && custom.stripe !== 'transparent' ? custom.stripe : base.stripe === 'transparent' ? base.fur : base.stripe)}"></label>
-          <label class="mini">배·입 <input type="color" name="c-belly" value="${esc(custom.belly || base.belly)}"></label>
-          <label class="mini">눈 <input type="color" name="c-eye" value="${esc(custom.eye || base.eye)}"></label>
-          <button type="button" class="ghost-btn" data-act="cat-custom-off">원래대로</button>
-        </div>
-      </details>
       <div class="inline wrap">
         <label class="field grow"><span class="lbl">행동 바꾸는 간격</span><span class="inline"><input type="number" name="interval" min="5" max="600" value="${s.cat.interval}"> 초</span></label>
         <div class="field grow"><span class="lbl">고양이 자리</span>${seg('side', s.cat.side, [['right', '오른쪽'], ['left', '왼쪽']])}</div>
@@ -132,8 +118,8 @@ export function openSettings(modal, ctx) {
     </section>
 
     <section><h3>🔗 노션 연결</h3>
-      <p class="note">${live ? `연결됨 · <code>${esc(conn.api)}</code>${conn.from === 'url' ? ' (임베드 주소에서 읽음)' : ''}` : '아직 연결 전이에요 (예시 데이터로 보여주는 중).'}</p>
-      <label class="field"><span class="lbl">Worker 주소</span><input type="url" name="api" value="${esc(conn.api)}" placeholder="https://todo-cat.○○○.workers.dev"></label>
+      <p class="note">${live ? `연결됨 · <code>${esc(conn.same ? '이 위젯 주소(Vercel)' : conn.api)}</code>${conn.from === 'url' ? ' (임베드 주소에서 읽음)' : ''}` : '아직 연결 전이에요 (예시 데이터로 보여주는 중).'}</p>
+      <label class="field"><span class="lbl">서버 주소 <small>(Vercel이면 비워두기)</small></span><input type="url" name="api" value="${esc(conn.same ? '' : conn.api)}" placeholder="비워두면 이 위젯 주소의 서버를 사용"></label>
       <label class="field"><span class="lbl">접속 키 (WIDGET_KEY)</span><input type="password" name="key" value="${esc(conn.key)}" autocomplete="off"></label>
       <div class="inline wrap">
         <button type="button" class="primary-btn" data-act="conn-save">연결하고 새로고침</button>
@@ -215,16 +201,6 @@ export function openSettings(modal, ctx) {
             return store.update({ cat: { ...store.get().cat, interval: Math.max(5, Number(t.value) || 15) } });
           case 'side':
             return store.update({ cat: { ...store.get().cat, side: t.value } });
-          case 'c-fur':
-          case 'c-stripe':
-          case 'c-belly':
-          case 'c-eye': {
-            const cur = store.get().cat;
-            const c = { fur: val('c-fur'), stripe: val('c-stripe'), belly: val('c-belly'), muzzle: val('c-belly'), eye: val('c-eye'), pupil: val('c-eye') };
-            card.querySelectorAll('.cat-sw').forEach((b) => b.classList.remove('on'));
-            const preset = cur.preset === 'mine' ? 'cheese' : cur.preset;
-            return store.update({ cat: { ...cur, preset, custom: c } });
-          }
           case 'music':
             return store.update({ music: { ...store.get().music, links: t.value.split('\n').map((x) => x.trim()).filter(Boolean) } });
           case 'shuffle':
@@ -262,7 +238,7 @@ export function openSettings(modal, ctx) {
         const cp = e.target.closest('.cat-sw');
         if (cp) {
           card.querySelectorAll('.cat-sw').forEach((b) => b.classList.toggle('on', b === cp));
-          return store.update({ cat: { ...store.get().cat, preset: cp.dataset.preset, custom: null } });
+          return store.update({ cat: { ...store.get().cat, preset: cp.dataset.preset } });
         }
         const act = e.target.closest('[data-act]');
         if (!act) return;
@@ -272,19 +248,22 @@ export function openSettings(modal, ctx) {
             card.querySelector('[name=bgmode][value=none]').checked = true;
             showBgOpts();
             return toast('배경 이미지를 지웠어요');
-          case 'cat-custom-off':
-            return store.update({ cat: { ...store.get().cat, custom: null } });
           case 'conn-save': {
             const next = { api: val('api').trim(), key: val('key').trim() };
-            if (next.api && !/^https:\/\//i.test(next.api)) return toast('Worker 주소는 https:// 로 시작해야 해요');
+            if (next.api && !/^https:\/\//i.test(next.api)) return toast('서버 주소는 https:// 로 시작해야 해요');
+            if (!next.api && !next.key) {
+              saveConnection(null);
+              location.href = location.href.split('?')[0];
+              return;
+            }
             saveConnection(next);
             // 주소창에 연결 정보가 있으면 그게 우선이라, 저장한 값으로 다시 열기
-            location.href = next.api ? embedUrl(next) : location.href.split('?')[0];
+            location.href = embedUrl(next);
             return;
           }
           case 'copy-embed': {
             const next = { api: val('api').trim(), key: val('key').trim() };
-            if (!next.api) return toast('먼저 Worker 주소를 넣어주세요');
+            if (!next.key) return toast('먼저 접속 키를 넣어주세요');
             return copy(embedUrl(next), '임베드 주소를 복사했어요 📋');
           }
           case 'export':

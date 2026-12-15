@@ -1,17 +1,20 @@
 /**
- * 투두 고양이 위젯 — Notion 연결용 Cloudflare Worker
+ * 투두 고양이 위젯 — Notion 연결 서버 (Vercel · Cloudflare 공용)
  *
  * 브라우저(노션 임베드)는 보안 정책(CORS) 때문에 Notion API를 직접 부를 수 없어서,
- * 이 Worker가 중간에서 Notion 토큰을 안전하게 보관하고 대신 요청을 보냅니다.
+ * 이 서버가 중간에서 Notion 토큰을 안전하게 보관하고 대신 요청을 보냅니다.
+ *   - Vercel     : api/index.js 가 이 파일을 불러 씀 (위젯 화면과 같은 주소에서 동작)
+ *   - Cloudflare : 이 파일을 그대로 Worker로 배포
  *
- * 필요한 설정 (Cloudflare 대시보드 → Worker → Settings → Variables and Secrets)
- *   NOTION_TOKEN   (Secret)  노션 통합(Integration) 토큰  ntn_...
- *   WIDGET_KEY     (Secret)  위젯 접속 비밀번호. 임베드 주소의 &key= 값과 같아야 함
- *   TODO_DB        (Text)    To-do list 데이터베이스 ID
- *   SCHEDULE_DB    (Text)    업무일정 데이터베이스 ID            (주간 탭용, 선택)
- *   QUOTES_ID      (Text)    명언·책 구절 데이터베이스 또는 페이지 ID (책 읽는 고양이용, 선택)
- *   ALLOWED_ORIGIN (Text)    위젯 주소 (예: https://아이디.github.io) — 비우면 모두 허용
- *   SETTINGS       (KV 바인딩) 위젯 설정·배경 이미지 저장소 — 어느 기기에서나 같은 설정을 쓰기 위함
+ * 필요한 설정 (환경 변수)
+ *   NOTION_TOKEN   (비밀)  노션 통합(Integration) 토큰  ntn_...
+ *   WIDGET_KEY     (비밀)  위젯 접속 비밀번호. 임베드 주소의 key= 값과 같아야 함
+ *   TODO_DB        To-do list 데이터베이스 주소 또는 ID
+ *   SCHEDULE_DB    업무일정 데이터베이스 주소 또는 ID            (주간 탭용, 선택)
+ *   QUOTES_ID      명언·책 구절 데이터베이스 또는 페이지 주소    (책 읽는 고양이용, 선택)
+ *   ALLOWED_ORIGIN 다른 주소에서 부를 때만: 위젯 주소 (비우면 모두 허용)
+ *   설정 저장소    Vercel: Upstash Redis 연결 / Cloudflare: KV 바인딩 SETTINGS
+ *                  — 어느 기기에서나 같은 설정(고양이·메모장 색·배경)을 쓰기 위함
  */
 
 const NOTION_VERSION = '2025-09-03';
@@ -36,20 +39,30 @@ const SCHEDULE_PROPS = {
 const ID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-// isolate 단위 메모리 캐시 (Worker가 살아있는 동안만 유지)
+// 메모리 캐시 (서버가 켜져 있는 동안만 유지)
 const cache = { ds: new Map(), quotes: null, quotesAt: 0 };
 
+// Cloudflare Worker 입구. (Vercel은 api/index.js 가 같은 handleRequest 를 불러 씀)
 export default {
-  async fetch(request, env) {
+  fetch: (request, env) => handleRequest(request, env),
+};
+
+/**
+ * 모든 요청 처리
+ * @param env  { NOTION_TOKEN, WIDGET_KEY, TODO_DB, SCHEDULE_DB, QUOTES_ID, ALLOWED_ORIGIN,
+ *               SETTINGS: { get(k), put(k, v), delete(k) } }  ← 설정 저장소 (Cloudflare KV / Upstash Redis)
+ * @param pathOverride  실제 경로 (주소 바꿔쓰기로 들어온 경우)
+ */
+export async function handleRequest(request, env, pathOverride) {
     const cors = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     try {
       const url = new URL(request.url);
-      const path = url.pathname.replace(/\/+$/, '') || '/';
+      const path = (pathOverride || url.pathname).replace(/\/+$/, '') || '/';
 
       if (path === '/' || path === '/api') {
-        return json({ ok: true, name: 'todo-cat-worker', hint: '/api/ping 으로 연결을 확인하세요' }, 200, cors);
+        return json({ ok: true, name: 'todo-cat', hint: '/api/ping?key=접속키 로 연결을 확인하세요' }, 200, cors);
       }
       if (!path.startsWith('/api/')) return json({ error: '없는 주소예요' }, 404, cors);
 
@@ -57,7 +70,7 @@ export default {
         return json({ error: '접속 키(key)가 맞지 않아요. 임베드 주소의 key 값을 확인하세요.' }, 401, cors);
       }
       if (!env.NOTION_TOKEN && path !== '/api/ping' && !path.startsWith('/api/settings')) {
-        return json({ error: 'Worker에 NOTION_TOKEN이 설정되지 않았어요.' }, 500, cors);
+        return json({ error: '서버 설정(환경 변수)에 NOTION_TOKEN이 없어요.' }, 500, cors);
       }
 
       const route = `${request.method} ${path}`;
@@ -87,8 +100,7 @@ export default {
       const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
       return json({ error: friendlyError(err), code: err.code || null }, status, cors);
     }
-  },
-};
+}
 
 /* ───────────────────────── 공통 ───────────────────────── */
 
@@ -299,7 +311,7 @@ function toTask(page, P, schema) {
 }
 
 async function todoSource(env) {
-  if (!env.TODO_DB) throw httpError(500, 'Worker에 TODO_DB(할 일 데이터베이스 ID)가 설정되지 않았어요.');
+  if (!env.TODO_DB) throw httpError(500, '서버 설정(환경 변수)에 TODO_DB(할 일 데이터베이스 주소)가 없어요.');
   const ds = await dataSource(env, env.TODO_DB);
   const P = resolveProps(ds.properties, TODO_PROPS);
   if (!P.title || !P.done) throw httpError(500, '할 일 DB에서 제목 또는 완료(체크박스) 속성을 찾지 못했어요.');
@@ -425,7 +437,7 @@ async function meta(env) {
 }
 
 async function createEvent(env, body) {
-  if (!env.SCHEDULE_DB) throw httpError(500, 'Worker에 SCHEDULE_DB(업무일정 데이터베이스 ID)가 설정되지 않았어요.');
+  if (!env.SCHEDULE_DB) throw httpError(500, '서버 설정(환경 변수)에 SCHEDULE_DB(업무일정 데이터베이스 주소)가 없어요.');
   const sds = await dataSource(env, env.SCHEDULE_DB);
   const SP = resolveProps(sds.properties, SCHEDULE_PROPS);
   const title = String(body.title || '').trim().slice(0, 300);
@@ -620,7 +632,7 @@ async function getSettings(env) {
 }
 
 async function putSettings(env, body) {
-  if (!env.SETTINGS) throw httpError(501, 'Worker에 SETTINGS(KV)가 연결되지 않아 설정을 저장할 수 없어요.');
+  if (!env.SETTINGS) throw httpError(501, '설정 저장소(Upstash Redis 또는 KV)가 연결되지 않아 설정을 저장할 수 없어요.');
   const s = body && body.settings;
   if (!s || typeof s !== 'object' || Array.isArray(s)) throw httpError(400, 'settings 객체가 필요해요');
   const raw = JSON.stringify(s);
@@ -638,7 +650,7 @@ async function getBackground(env) {
 }
 
 async function putBackground(env, body) {
-  if (!env.SETTINGS) throw httpError(501, 'Worker에 SETTINGS(KV)가 연결되지 않아 배경 이미지를 저장할 수 없어요.');
+  if (!env.SETTINGS) throw httpError(501, '설정 저장소(Upstash Redis 또는 KV)가 연결되지 않아 배경 이미지를 저장할 수 없어요.');
   const image = body && body.image;
   if (image === null) {
     await env.SETTINGS.delete('background');

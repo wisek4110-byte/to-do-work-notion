@@ -566,7 +566,6 @@ html.mono .app { filter: grayscale(1); }
   background: none;
   cursor: pointer;
 }
-.cat-svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 3; }
 .fx-heart {
   position: absolute;
@@ -600,132 +599,11 @@ html.mono .app { filter: grayscale(1); }
 .mode-btn.alert { border-color: #ff6b6b; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.45); } 50% { box-shadow: 0 0 0 5px rgba(255, 107, 107, 0); } }
 
-/* ───────────── 고양이 그림 ───────────── */
-.cat .fur { fill: var(--cat-fur); }
-.cat .ol { stroke: var(--cat-outline); stroke-width: 3.2; }
-.cat .ol-thin { stroke: var(--cat-outline); stroke-width: 2; }
-.cat .ol-stroke { stroke: var(--cat-outline); }
-.cat .fur-stroke { stroke: var(--cat-fur); }
-.cat .stripe-stroke { stroke: var(--cat-stripe); }
-.cat .belly { fill: var(--cat-belly); }
-.cat .muzzle { fill: var(--cat-muzzle); }
-.cat .ear-in { fill: var(--cat-ear); }
-.cat .blush { fill: var(--cat-blush); opacity: 0.75; }
-.cat .eye-c { fill: var(--cat-eye); }
-.cat .pupil { fill: var(--cat-pupil); }
-.cat .nose { fill: var(--cat-nose); stroke: var(--cat-outline); stroke-width: 1.5; }
-.cat .line-mouth { stroke: var(--cat-mouth); }
-.cat .mouth-o { fill: #c25b6c; stroke: var(--cat-outline); stroke-width: 2; }
-.cat .whiskers path { stroke: var(--cat-whisker); opacity: 0.55; }
-.cat .toe { stroke: var(--cat-outline); stroke-width: 1.8; stroke-linecap: round; fill: none; }
-.cat .patch1 { fill: var(--cat-patch1, transparent); }
-.cat .patch2 { fill: var(--cat-patch2, transparent); }
-.cat .shadow { fill: rgba(60, 40, 20, 0.12); }
-[data-theme='dark'] .cat .shadow { fill: rgba(0, 0, 0, 0.4); }
-.cat .bowl { fill: #ff9aa2; }
-.cat .yarn-ball { fill: #b9a3e3; }
-.cat .yarn-line, .cat .yarn-string { stroke: #8d74c9; }
-.cat .hp-cup { fill: #ff8fa3; }
-.cat .book-cover { fill: #7fb3d5; }
-.cat .book-line { stroke: #cfc5b8; }
-.cat .note { fill: var(--ui-accent); font-size: 24px; font-family: sans-serif; }
-.cat .fx-text { font-family: var(--font-hand); font-weight: 700; font-size: 19px; fill: var(--ui-ink); }
-.cat .alert-ring { fill: none; stroke: #ff5a5f; stroke-width: 3; }
-
-.cat .prop { opacity: 0; transition: opacity 0.35s; }
-.cat[data-mode='eat'] .prop-eat,
-.cat[data-mode='play'] .prop-play,
-.cat[data-mode='music'] .prop-music,
-.cat[data-mode='read'] .prop-read,
-.cat[data-mode='alert'] .prop-alert { opacity: 1; }
-.cat .eyes, .cat .mouth, .cat .paws { transition: opacity 0.25s; }
-.cat .eyes-happy, .cat .eyes-down, .cat .mouth-o { opacity: 0; }
-.cat[data-mode='music'] .eyes-open,
-.cat[data-mode='eat'] .eyes-open,
-.cat[data-mode='read'] .eyes-open { opacity: 0; }
-.cat[data-mode='music'] .eyes-happy,
-.cat[data-mode='eat'] .eyes-happy { opacity: 1; }
-.cat[data-mode='read'] .eyes-down { opacity: 1; }
-.cat[data-mode='alert'] .mouth-w { opacity: 0; }
-.cat[data-mode='alert'] .mouth-o { opacity: 1; }
-.cat[data-mode='read'] .paws,
-.cat[data-mode='eat'] .paws { opacity: 0; }
-
-/* 움직임 */
-.cat .tail { transform-origin: 142px 200px; animation: tail-sway 3.2s ease-in-out infinite; }
-@keyframes tail-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg); } }
-.cat .eyes-open .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
-@keyframes blink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.12); } }
-.cat .head { transform-origin: 100px 150px; animation: head-idle 6s ease-in-out infinite; }
-@keyframes head-idle { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-3deg); } }
-.cat .ear-l { transform-origin: 70px 70px; }
-.cat .ear-r { transform-origin: 130px 70px; }
-.cat[data-mode='idle'] .ear-r { animation: ear-twitch 5s ease-in-out infinite; }
-@keyframes ear-twitch { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(8deg); } 94% { transform: rotate(-2deg); } }
-
-.cat[data-mode='music'] .head { animation: head-bob 1.1s ease-in-out infinite; }
-@keyframes head-bob { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
-.cat[data-mode='music'] .tail { animation-duration: 1.1s; }
-.cat .note { transform-box: fill-box; transform-origin: center; animation: note-up 2.6s ease-out infinite; }
-.cat .note.n2 { animation-delay: 0.9s; }
-.cat .note.n3 { animation-delay: 1.7s; }
-@keyframes note-up {
-  0% { transform: translate(0, 10px) scale(0.7); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: translate(-6px, -34px) scale(1.1) rotate(-10deg); opacity: 0; }
-}
-
-.cat[data-mode='eat'] .head { animation: eat-bob 0.9s ease-in-out infinite; }
-@keyframes eat-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(9px) rotate(1.5deg); } }
-.cat[data-mode='eat'] .mouth-w { transform-box: fill-box; transform-origin: center top; animation: chew 0.45s ease-in-out infinite; }
-@keyframes chew { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.6); } }
-.cat .nyam { transform-box: fill-box; transform-origin: center; animation: nyam 1.8s ease-out infinite; }
-.cat .nyam.n2 { animation-delay: 0.9s; }
-@keyframes nyam { 0% { opacity: 0; transform: translateY(6px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
-
-.cat[data-mode='play'] .paw-r { transform-origin: 117px 214px; animation: bat 0.9s ease-in-out infinite; }
-@keyframes bat { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 45% { transform: translate(16px, -18px) rotate(-24deg); } }
-.cat .yarn { transform-box: fill-box; transform-origin: center; }
-.cat[data-mode='play'] .yarn { animation: roll 1.8s ease-in-out infinite; }
-@keyframes roll { 0%, 100% { transform: translateX(0) rotate(0deg); } 50% { transform: translateX(9px) rotate(110deg); } }
-.cat[data-mode='play'] .head { animation: head-play 1.8s ease-in-out infinite; }
-@keyframes head-play { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(8deg) translateX(3px); } }
-
-.cat[data-mode='read'] .head { animation: head-read 5s ease-in-out infinite; }
-@keyframes head-read { 0%, 100% { transform: translateY(4px) rotate(-2deg); } 50% { transform: translateY(5px) rotate(2deg); } }
-.cat .page-flip { transform-origin: 100px 170px; }
-.cat[data-mode='read'] .page-flip { animation: page-flip 4s ease-in-out infinite; }
-@keyframes page-flip {
-  0% { transform: scaleX(1); opacity: 0; }
-  6% { opacity: 1; }
-  68% { transform: scaleX(1); }
-  86% { transform: scaleX(-1); opacity: 1; }
-  100% { transform: scaleX(-1); opacity: 0; }
-}
-
-.cat[data-mode='alert'] .head { animation: head-alert 0.7s ease-in-out infinite; }
-@keyframes head-alert { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-2px); } }
-.cat .alert-sign { transform-box: fill-box; transform-origin: center bottom; }
-.cat[data-mode='alert'] .alert-sign { animation: wiggle 0.6s ease-in-out infinite; }
-@keyframes wiggle { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg) scale(1.06); } }
-.cat .alert-ring { transform-box: fill-box; transform-origin: center; }
-.cat[data-mode='alert'] .alert-ring { animation: ring 1.3s ease-out infinite; }
-@keyframes ring { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-.cat .sweat { transform-box: fill-box; transform-origin: center; }
-.cat[data-mode='alert'] .sweat { animation: sweat 1.6s ease-in infinite; }
-@keyframes sweat { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
-
-.cat-svg { transform-origin: 50% 100%; }
-.cat-svg.hop { animation: hop 0.45s ease-out; }
+/* ───────────── 고양이 (그림 파일) ───────────── */
 @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px) scaleY(1.03); } 70% { transform: translateY(0) scaleY(0.97); } }
-.cat-svg.poke { animation: squish 0.38s ease-out; }
 @keyframes squish { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.06, 0.92); } 70% { transform: scale(0.98, 1.04); } }
 
-/* ───────────── 내 고양이 (그림 파일) ───────────── */
 .cat { container-type: size; }
-.cat[data-style='image']:not(.no-sprite) .cat-svg,
-.cat[data-style='svg'] .cat-stage,
-.cat.no-sprite .cat-stage { display: none; }
 .cat-stage {
   position: absolute;
   bottom: 0;
@@ -752,12 +630,6 @@ html.mono .app { filter: grayscale(1); }
   -webkit-user-drag: none;
   transition: opacity 0.35s ease;
 }
-.sp-idle { width: 89.5%; }
-.sp-eat { width: 85.4%; }
-.sp-play { width: 96.5%; }
-.sp-music { width: 100%; }
-.sp-read { width: 91.8%; }
-.sp-alert { width: 97.6%; }
 .cat[data-mode='idle'] .sp-idle,
 .cat[data-mode='eat'] .sp-eat,
 .cat[data-mode='play'] .sp-play,
@@ -1045,22 +917,9 @@ textarea { resize: vertical; line-height: 1.45; }
   cursor: pointer;
   font-size: 12px;
 }
-.cat-sw i {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 2px solid rgba(0, 0, 0, 0.25);
-  background:
-    radial-gradient(circle at 50% 78%, var(--b) 0 28%, transparent 29%),
-    linear-gradient(90deg, transparent 44%, var(--s) 44% 56%, transparent 56%) top / 100% 30% no-repeat,
-    conic-gradient(from -45deg, var(--p1) 0 25%, var(--f) 0 60%, var(--p2) 0 75%, var(--f) 0);
-}
-.cat-sw.mine img { display: block; width: 34px; height: 26px; object-fit: contain; }
-[data-theme='dark'] .cat-sw.mine img { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.6)); }
+.cat-sw img { display: block; width: 46px; height: 34px; object-fit: contain; }
+[data-theme='dark'] .cat-sw img { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.6)); }
 .cat-sw.on { border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 12%, transparent); }
-.custom-cat summary { cursor: pointer; font-size: 13.5px; margin: 8px 0 4px; }
-.mini { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
-.mini input[type='color'] { width: 36px; height: 28px; padding: 1px; border: 1.5px solid var(--ui-line); border-radius: 7px; }
 
 .toast {
   position: fixed;

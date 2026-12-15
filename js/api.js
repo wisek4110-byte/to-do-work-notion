@@ -1,4 +1,4 @@
-// 데이터 가져오기: Worker(노션 연결) 또는 미리보기(데모) 모드
+// 데이터 가져오기: 노션 연결 서버(Vercel·Cloudflare) 또는 미리보기(데모) 모드
 import { demoTasks, demoEvents, DEMO_QUOTES, DEMO_PRIORITIES, DEMO_KINDS } from './demo.js';
 import { localYmd, uid } from './util.js';
 
@@ -6,7 +6,7 @@ export function createApi(conn) {
   return conn && conn.api ? liveApi(conn) : demoApi();
 }
 
-/* ───────── 노션 연결 (Cloudflare Worker) ───────── */
+/* ───────── 노션 연결 서버 ───────── */
 function liveApi({ api, key }) {
   const base = api.replace(/\/+$/, '');
   async function call(path, { method = 'GET', body } = {}) {
@@ -18,7 +18,7 @@ function liveApi({ api, key }) {
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
     } catch (e) {
-      throw new Error('서버에 연결하지 못했어요. Worker 주소를 확인하세요.');
+      throw new Error('서버에 연결하지 못했어요. 위젯 주소(서버 주소)를 확인하세요.');
     }
     let data = {};
     try {

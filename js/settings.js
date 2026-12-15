@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS = {
   mono: false, // 흑백(그레이스케일) 필터
   tabColors: { urgent: '#FFD3CC', basic: '#FFF0A8', priority: '#CDEFD6', due: '#CFE3FF', week: '#E6DAFF' },
   background: { mode: 'none', color: '#F6F1E7', url: '', version: 0, fit: 'cover', dim: 0 },
-  cat: { preset: 'mine', custom: null, interval: 15, side: 'right' },
+  cat: { preset: 'tuxedo', interval: 15, side: 'right' },
   music: { links: ['https://www.youtube.com/watch?v=jfKfPfyJRdk'], shuffle: false },
   menuUrl: 'https://www.dju.ac.kr/dju/fm/foodmenu/foodmenuView.do?foodmenuSn=1&mi=7064',
   lunch: { start: '11:00', end: '14:00' },
@@ -66,24 +66,29 @@ function writeJSON(key, val) {
   }
 }
 
-/* ── 연결 정보: 주소창(?api=&key=)이 우선, 없으면 이 기기에 저장된 값 ── */
+/* ── 연결 정보: 주소창(?key= / ?api=&key=)이 우선, 없으면 이 기기에 저장된 값 ──
+ *  Vercel: 위젯과 서버가 같은 주소라서 ?key= 만 있으면 됨
+ *  Cloudflare 등 다른 서버: ?api=서버주소&key= */
+const SAME = 'same';
+const resolveApi = (api) => (!api || api === SAME ? location.origin : api);
 export function readConnection() {
   const q = new URLSearchParams(location.search);
   const h = new URLSearchParams(location.hash.replace(/^#/, ''));
   const api = q.get('api') || h.get('api');
   const key = q.get('key') || h.get('key');
-  if (api) return { api, key: key || '', from: 'url' };
+  if (api || key) return { api: resolveApi(api), key: key || '', same: !api, from: 'url' };
   const saved = readJSON(CONN_KEY);
-  if (saved && saved.api) return { ...saved, from: 'local' };
-  return { api: '', key: '', from: 'none' };
+  if (saved && (saved.api || saved.key)) return { api: resolveApi(saved.api), key: saved.key || '', same: !saved.api || saved.api === SAME, from: 'local' };
+  return { api: '', key: '', same: false, from: 'none' };
 }
+// api 가 비어 있으면 "이 위젯과 같은 주소의 서버"
 export function saveConnection(conn) {
-  if (conn && conn.api) writeJSON(CONN_KEY, { api: conn.api, key: conn.key || '' });
+  if (conn && (conn.api || conn.key)) writeJSON(CONN_KEY, { api: conn.api || SAME, key: conn.key || '' });
   else localStorage.removeItem(CONN_KEY);
 }
 export function embedUrl(conn) {
   const u = new URL(location.href.split('?')[0].split('#')[0]);
-  if (conn.api) u.searchParams.set('api', conn.api);
+  if (conn.api && conn.api !== location.origin) u.searchParams.set('api', conn.api);
   if (conn.key) u.searchParams.set('key', conn.key);
   return u.toString();
 }
@@ -129,7 +134,7 @@ export function createSettingsStore(api, onChange, onStatus = () => {}) {
       const r = await api.getSettings();
       if (!r.kv) {
         remote = 'nokv';
-        status('local', 'Worker에 KV(SETTINGS)가 없어 이 기기에만 저장돼요');
+        status('local', '서버에 설정 저장소(Upstash)가 없어 이 기기에만 저장돼요');
         return;
       }
       remote = 'ok';
