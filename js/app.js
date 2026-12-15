@@ -732,7 +732,9 @@ const cat = createCat(els.cat);
 let brain = null;
 const music = createMusic(els.music, ({ active, title }) => {
   els.music.classList.toggle('on', active);
+  els.app.classList.toggle('music-on', active); // 말풍선만 음악 창 아래로 (고양이·메모장은 그대로)
   $('.music-title', els.music).textContent = title || '유튜브 음악';
+  els.music.title = title || '';
   if (brain) brain.musicChanged();
 });
 applySettings(S());

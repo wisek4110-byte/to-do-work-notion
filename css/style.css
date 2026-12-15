@@ -550,10 +550,13 @@ html.mono .app { filter: grayscale(1); }
 .side {
   position: relative;
   z-index: 1;
-  flex: 0 0 clamp(136px, 30%, 236px);
+  /* 고양이 자리: 너비를 고정해서 음악·말풍선 내용 때문에 넓어지지 않게 (→ 메모장이 밀리지 않음) */
+  flex: 0 0 clamp(150px, 32%, 270px);
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
+  container-type: size;
 }
 .toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
 .app.cat-left .toolbar { justify-content: flex-start; }
@@ -588,20 +591,54 @@ html.mono .app { filter: grayscale(1); }
 .conn-dot[data-state='error'] { background: #ff5a5f; box-shadow: 0 0 0 3px rgba(255, 90, 95, 0.2); }
 .sync-state { font-size: 12px; }
 
+/* 작은 음악 창: 위쪽 버튼 아래에 떠 있어서 고양이·메모장 자리를 차지하지 않음 */
 .music-box {
-  margin-top: 6px;
+  --vh: min(72px, 30.94cqw); /* 영상 높이: 고양이 자리가 좁으면 조금 작게 (16:9) */
+  position: absolute;
+  top: 36px;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  gap: 7px;
+  height: calc(var(--vh) + 13px);
   padding: 5px;
   border-radius: 12px;
   background: var(--ui-bg);
   border: 1.5px solid var(--ui-line);
   box-shadow: var(--ui-shadow);
 }
-.yt-frame { aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #111; }
+.yt-frame { flex: 0 0 calc(var(--vh) * 16 / 9); height: var(--vh); border-radius: 7px; overflow: hidden; background: #111; }
 .yt-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
-.music-ctrl { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
-.music-title { flex: 1; min-width: 0; font-size: 11px; color: var(--ui-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-btn { width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: none; cursor: pointer; font-size: 13px; }
+.music-ctrl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.music-title {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ui-sub);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.music-btns { display: flex; gap: 1px; }
+.mc-btn { width: 24px; height: 22px; padding: 0; border: none; border-radius: 6px; background: none; color: var(--icon); cursor: pointer; font-size: 12px; }
 .mc-btn:hover { background: rgba(0, 0, 0, 0.06); }
+[data-theme='dark'] .mc-btn:hover { background: rgba(255, 255, 255, 0.08); }
+/* 고양이 자리가 좁으면 영상 위·버튼 아래로 */
+@container (max-width: 185px) {
+  .music-box { height: calc(56.25cqw + 30px); flex-direction: column; gap: 3px; }
+  .yt-frame { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .music-ctrl { flex-direction: row; align-items: center; }
+  .music-title { flex: 1; -webkit-line-clamp: 1; }
+}
+/* 음악 창이 떠 있으면 말풍선만 그 아래로 내려옴 (고양이 크기·자리는 그대로) */
+.app.music-on .cat-area { padding-top: calc(min(72px, 30.94cqw) + 25px); } /* 음악 창 아래 끝 − 위쪽 버튼 줄(32px) + 여유 8px */
+@container (max-width: 185px) {
+  .app.music-on .cat-area { padding-top: calc(56.25cqw + 42px); }
+}
+.app.music-on .qtext { max-height: 4.8em; }
 
 .cat-area {
   position: relative;
@@ -611,12 +648,13 @@ html.mono .app { filter: grayscale(1); }
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
+  transition: padding-top 0.25s ease;
 }
 .bubble {
   position: relative;
   flex: 0 1 auto;
   width: 100%;
-  max-height: 48%;
+  min-height: 0;
   overflow-y: auto;
   margin: 8px 0 10px;
   padding: 8px 11px;
@@ -692,10 +730,10 @@ html.mono .app { filter: grayscale(1); }
 
 .cat {
   position: relative;
-  flex: 1 1 0;
+  /* 고양이 크기는 고양이 자리(.side)의 크기로만 정함 → 음악 창·말풍선이 생겨도 그대로 */
+  flex: 0 0 auto;
   width: 100%;
-  min-height: 92px;
-  max-height: 240px;
+  height: clamp(92px, min(54cqh, 82cqw), 250px);
   padding: 0;
   border: none;
   background: none;
@@ -1100,7 +1138,7 @@ textarea { resize: vertical; line-height: 1.45; }
   .ic { width: 18px; height: 18px; }
   .conn-dot { margin-right: 2px; }
   .cat-area { pointer-events: none; }
-  .cat-area > .cat { pointer-events: auto; max-height: 150px; }
+  .cat-area > .cat { pointer-events: auto; height: 150px; }
   .bubble {
     position: absolute;
     right: 104px;
@@ -1115,7 +1153,11 @@ textarea { resize: vertical; line-height: 1.45; }
   .bubble.sticky { animation-duration: 14s; }
   .app.cat-left .bubble { right: auto; left: 104px; }
   .mode-bar { display: none; }
-  .music-box { position: absolute; right: 0; bottom: 156px; width: 200px; }
+  .music-box { top: auto; left: auto; right: 0; bottom: 156px; width: 240px; height: auto; flex-direction: row; }
+  .music-box .yt-frame { flex: 0 0 128px; width: 128px; height: 72px; aspect-ratio: auto; }
+  .music-box .music-ctrl { flex-direction: column; align-items: stretch; }
+  .music-box .music-title { -webkit-line-clamp: 3; }
+  .app.music-on .cat-area { padding-top: 0; }
   .sheet-body { padding-bottom: 130px; }
   .sheet-head { padding: 8px 8px 6px 30px; }
   .deco { width: 54px; left: -12px; bottom: -10px; }
