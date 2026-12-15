@@ -3,16 +3,32 @@
 // Vercel 프로젝트 → Settings → Environment Variables 에 넣을 값
 //   NOTION_TOKEN, WIDGET_KEY, TODO_DB, SCHEDULE_DB, QUOTES_ID(선택)
 // 설정 동기화: Vercel 프로젝트 → Storage → Upstash(Redis) 연결
-//   → KV_REST_API_URL / KV_REST_API_TOKEN (또는 UPSTASH_REDIS_REST_URL / _TOKEN) 이 자동으로 들어옴
+//   → KV_REST_API_URL / KV_REST_API_TOKEN 같은 값이 자동으로 들어옴 (이름 앞부분이 달라도 찾아 씀)
 import { handleRequest } from '../worker/worker.js';
 
 const PREFIX = 'todo-cat:';
 
 // Upstash Redis(REST)를 Cloudflare KV처럼 쓰기: get / put / delete
+// 연결할 때 붙는 이름 앞부분(KV_, UPSTASH_REDIS_, STORAGE_ …)이 달라도 찾아내기
+function findRedisEnv(e = process.env) {
+  const known = [
+    ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
+    ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+  ];
+  for (const [u, t] of known) if (e[u] && e[t]) return { url: e[u], token: e[t] };
+  for (const k of Object.keys(e).sort()) {
+    let m = k.match(/^(.+)_REST_API_URL$/);
+    if (m && e[`${m[1]}_REST_API_TOKEN`]) return { url: e[k], token: e[`${m[1]}_REST_API_TOKEN`] };
+    m = k.match(/^(.+)_REDIS_REST_URL$/);
+    if (m && e[`${m[1]}_REDIS_REST_TOKEN`]) return { url: e[k], token: e[`${m[1]}_REDIS_REST_TOKEN`] };
+  }
+  return null;
+}
+
 function redisStore() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
+  const found = findRedisEnv();
+  if (!found) return null;
+  const { url, token } = found;
   async function run(command) {
     let res;
     try {

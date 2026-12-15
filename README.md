@@ -63,9 +63,14 @@
 
 ### 3. 설정 저장소 연결 (어디서나 같은 설정)
 
-1. Vercel 프로젝트 → **Storage** 탭 → **Upstash**(Redis) 선택 → 무료 요금제로 만들기
-2. 만든 저장소를 이 프로젝트에 **Connect** → 필요한 값(`KV_REST_API_URL`, `KV_REST_API_TOKEN`)이 자동으로 들어가요
-3. **Deployments** → 맨 위 배포의 `⋯` → **Redeploy** (환경 변수는 다시 배포해야 적용돼요)
+1. Vercel 프로젝트 왼쪽 메뉴 **Storage** → **Create Database**
+2. 목록에서 **Upstash** → **Upstash for Redis** 선택 → Continue
+   (Neon·Supabase·"Redis"(Redis Cloud)가 아니라 **Upstash** 예요)
+3. 요금제 **Free**, 지역은 가까운 곳(예: Tokyo) → 이름(예: `todo-cat-settings`) → **Create**
+4. 프로젝트 연결 화면에서 `to-do-work-notion` 선택, 환경(Production · Preview · Development) 모두 체크 → **Connect**
+   - 이름 앞부분(Prefix) 칸이 나오면 기본값 그대로 두면 돼요 (어떤 이름이든 알아서 찾아요)
+5. **Environment Variables** 메뉴에 `…_REST_API_URL`, `…_REST_API_TOKEN` 같은 값이 생겼는지 확인
+6. **Deployments** → 맨 위 배포의 `⋯` → **Redeploy** (환경 변수는 다시 배포해야 적용돼요)
 
 > 이 단계를 건너뛰어도 위젯은 동작해요. 다만 설정이 그 기기(브라우저)에만 저장돼요.
 
