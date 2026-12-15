@@ -1,6 +1,6 @@
 // 고양이 그림 — 모습만 담당. 행동 결정은 brain.js
 //  모드: idle(기본) · eat(밥먹기) · play(놀기) · music(음악듣기) · read(책읽기) · alert(긴급알림)
-//  그림: img/cat/<털무늬>/<모드>.webp  (턱시도 = 직접 그린 원본)
+//  그림: img/cat/<털무늬>/<모드>.webp
 
 export const CAT_MODES = {
   idle: { label: '기본', icon: '🐾' },
@@ -11,18 +11,19 @@ export const CAT_MODES = {
   alert: { label: '긴급알림', icon: '❗' },
 };
 
-// 무대 너비 대비 그림 너비(%) — 자세가 바뀌어도 고양이 크기가 비슷해 보이도록 맞춘 값
+// 무대 너비 대비 그림 너비(%) — 모든 그림을 레퍼런스 시트 한 장에서 같은 비율로 잘라내서,
+// 털무늬·자세가 바뀌어도 고양이 크기가 같아요 (시트 1px = 0.5%)
 export const CAT_PRESETS = {
-  cheese: { name: '치즈', w: { idle: 89.8, eat: 85.4, play: 95.6, music: 77.3, read: 89.1, alert: 75.8 } },
-  mackerel: { name: '고등어', w: { idle: 92.1, eat: 85.4, play: 97.5, music: 78.8, read: 90.2, alert: 75.8 } },
-  white: { name: '흰둥이', w: { idle: 90.6, eat: 85.4, play: 100, music: 78.7, read: 93, alert: 68.5 } },
-  calico: { name: '삼색이', w: { idle: 94, eat: 85.4, play: 88, music: 75.9, read: 86.1, alert: 71.1 } },
-  tuxedo: { name: '턱시도', w: { idle: 89.5, eat: 85.4, play: 96.5, music: 100, read: 91.8, alert: 97.6 } },
-  black: { name: '까망이', w: { idle: 92, eat: 85.4, play: 91, music: 72.8, read: 87.2, alert: 66.6 } },
+  cheese: { name: '치즈', w: { idle: 89, eat: 88, play: 90, music: 86.5, read: 92, alert: 88.5 } },
+  mackerel: { name: '고등어', w: { idle: 76, eat: 75, play: 87.5, music: 85, read: 86.5, alert: 86 } },
+  white: { name: '흰둥이', w: { idle: 76.5, eat: 75, play: 86, music: 85, read: 87.5, alert: 85 } },
+  calico: { name: '삼색이', w: { idle: 76.5, eat: 75, play: 86, music: 84.5, read: 86, alert: 84.5 } },
+  tuxedo: { name: '턱시도', w: { idle: 76, eat: 75, play: 86, music: 84.5, read: 88.5, alert: 87 } },
+  black: { name: '까망이', w: { idle: 77, eat: 75, play: 85.5, music: 84.5, read: 87.5, alert: 86 } },
 };
 export const DEFAULT_CAT = 'tuxedo';
 
-// 예전 설정값 이어받기 ('mine' = 직접 그린 턱시도, 회색이는 고등어로)
+// 예전 설정값 이어받기 ('mine' = 턱시도, 회색이는 고등어로)
 export function catId(id) {
   if (id === 'mine') return 'tuxedo';
   if (id === 'gray') return 'mackerel';
