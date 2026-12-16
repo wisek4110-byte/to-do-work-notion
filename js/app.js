@@ -661,7 +661,6 @@ function applySettings(s, source, bgImage = null) {
   // 명언 메모는 '기본' 메모장과 같은 색
   const q = paperPalette(s.tabColors.basic || '#F5EFE0', dark);
   for (const k of ['paper', 'ink', 'sub', 'line']) els.app.style.setProperty('--q-' + k, q[k]);
-  els.app.classList.toggle('no-deco', s.deco === false);
   els.app.classList.toggle('has-bg', s.background.mode !== 'none');
   els.app.classList.toggle('cat-left', s.cat.side === 'left');
   if (cat) cat.setCoat(s.cat.preset);

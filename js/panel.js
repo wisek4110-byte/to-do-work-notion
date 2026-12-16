@@ -96,7 +96,6 @@ export function openSettings(modal, ctx, start = null) {
     <section><h3>🎨 화면</h3>
       <div class="field"><span class="lbl">테마 <small>오른쪽 위 버튼으로도 ${ICON.auto} → ${ICON.light} → ${ICON.dark} 순서로 바뀌어요</small></span>${seg('theme', s.theme, [['auto', `${ICON.auto} 자동`], ['light', `${ICON.light} 라이트`], ['dark', `${ICON.dark} 다크`]])}</div>
       <label class="check-line"><input type="checkbox" name="mono"${s.mono ? ' checked' : ''}> 흑백(그레이스케일)으로 보기</label>
-      <label class="check-line"><input type="checkbox" name="deco"${s.deco !== false ? ' checked' : ''}> 메모장 꾸미기 (나뭇잎 · 테이프 · 뒤에 깔린 종이)</label>
       <div class="field"><span class="lbl">위젯 배경</span>${seg('bgmode', s.background.mode, [['none', '투명'], ['color', '단색'], ['image', '이미지'], ['url', '이미지 주소']])}</div>
       <div class="bg-opts" data-for="color"><input type="color" name="bgcolor" value="${esc(s.background.color)}" aria-label="배경 색"></div>
       <div class="bg-opts" data-for="image">
@@ -254,8 +253,6 @@ export function openSettings(modal, ctx, start = null) {
             return change({ theme: t.value });
           case 'mono':
             return change({ mono: t.checked });
-          case 'deco':
-            return change({ deco: t.checked });
           case 'bgmode':
             showBgOpts();
             if (t.value === 'image' && !draft.background.version && !pendingImage) {

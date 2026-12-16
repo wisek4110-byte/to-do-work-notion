@@ -27,7 +27,6 @@ export const DEFAULT_SETTINGS = {
   updatedAt: 0,
   theme: 'light', // auto(◐) | light(☀) | dark(☽)
   mono: false, // 흑백(그레이스케일) 필터
-  deco: true, // 메모장 꾸미기 (나뭇잎·테이프·뒤에 깔린 종이)
   tabColors: { urgent: '#F2D9D0', basic: '#F5EFE0', priority: '#DFE5CC', due: '#E8D5B5', week: '#DCE3E6' },
   background: { mode: 'none', color: '#F6F1E7', url: '', version: 0, fit: 'cover', dim: 0 },
   cat: { preset: 'tuxedo', interval: 15, side: 'right' },

@@ -14,12 +14,12 @@ export const CAT_MODES = {
 // 무대 너비 대비 그림 너비(%) — 모든 그림을 레퍼런스 시트 한 장에서 같은 비율로 잘라내서,
 // 털무늬·자세가 바뀌어도 고양이 크기가 같아요 (시트 1px = 0.5%)
 export const CAT_PRESETS = {
-  cheese: { name: '치즈', w: { idle: 76, eat: 74.5, play: 90, music: 86.5, read: 92, alert: 88.5 } },
-  mackerel: { name: '고등어', w: { idle: 76, eat: 75, play: 87.5, music: 85, read: 86.5, alert: 86 } },
-  white: { name: '흰둥이', w: { idle: 76.5, eat: 75, play: 86, music: 85, read: 87.5, alert: 85 } },
-  calico: { name: '삼색이', w: { idle: 76.5, eat: 75, play: 86, music: 84.5, read: 86, alert: 84.5 } },
-  tuxedo: { name: '턱시도', w: { idle: 76, eat: 75, play: 86, music: 84.5, read: 88.5, alert: 87 } },
-  black: { name: '까망이', w: { idle: 77, eat: 75, play: 85.5, music: 84.5, read: 87.5, alert: 86 } },
+  cheese: { name: '치즈', w: { idle: 76.5, eat: 75, play: 89.5, music: 86, read: 92.5, alert: 87.5 } },
+  mackerel: { name: '고등어', w: { idle: 76, eat: 74.5, play: 87, music: 85, read: 86.5, alert: 85.5 } },
+  white: { name: '흰둥이', w: { idle: 76.5, eat: 75.5, play: 86, music: 85, read: 88, alert: 84.5 } },
+  calico: { name: '삼색이', w: { idle: 77, eat: 75, play: 85.5, music: 84.5, read: 86.5, alert: 84 } },
+  tuxedo: { name: '턱시도', w: { idle: 76, eat: 74.5, play: 86, music: 84.5, read: 88.5, alert: 87 } },
+  black: { name: '까망이', w: { idle: 77, eat: 75.5, play: 85.5, music: 84.5, read: 88, alert: 85 } },
 };
 export const DEFAULT_CAT = 'tuxedo';
 
