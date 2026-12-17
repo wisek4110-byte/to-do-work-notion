@@ -37,6 +37,15 @@ export function createBrain({ cat, bubble, modeBar, fxLayer, music, getSettings,
     bubble.classList.toggle('sticky', sticky);
   }
 
+  // 쪽지 아래 줄: "— 이름 | 출처" (출처는 있을 때만)
+  function quoteCaption(q) {
+    const name = (q.source || '').trim();
+    const work = (q.work || '').trim();
+    if (!name && !work) return '';
+    const parts = [name && `<span class="qname">${esc(name)}</span>`, work && `<cite class="qwork">${esc(work)}</cite>`].filter(Boolean);
+    return `<figcaption class="qsrc">— ${parts.join('<span class="qsep" aria-hidden="true">|</span>')}</figcaption>`;
+  }
+
   // 명언은 '기본' 메모장 색의 쪽지로: 구겨진 종이가 펴지면서 나타남
   function sayQuote(q) {
     const seed = (Date.now() ^ (q.text.length * 2654435761)) >>> 0;
@@ -46,7 +55,7 @@ export function createBrain({ cat, bubble, modeBar, fxLayer, music, getSettings,
         <span class="qtape" aria-hidden="true"></span>
         <i class="qcrease" aria-hidden="true" style="background:${creaseBackground(seed)}"></i>
         <blockquote class="qtext">${esc(q.text)}</blockquote>
-        ${q.source ? `<figcaption class="qsrc">— ${esc(q.source)}</figcaption>` : ''}
+        ${quoteCaption(q)}
       </figure>`;
     bubble.classList.add('show', 'sticky');
     const note = bubble.querySelector('.qnote');

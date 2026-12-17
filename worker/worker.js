@@ -556,7 +556,9 @@ function shiftDate(ymd, days) {
 
 /* ───────────── 명언 · 책 구절 ───────────── */
 
-const SOURCE_HINT = /(이름|출처|저자|작가|책|도서|author|source|book|name|by|인물|말한)/i;
+// 이름: 말한 사람·쓴 사람 / 출처: 책·글 제목 (선택)
+const NAME_HINT = /(이름|저자|작가|지은이|글쓴이|인물|말한|author|name|by|who)/i;
+const WORK_HINT = /(출처|책|도서|작품|제목|source|book|work)/i;
 const QUOTE_HINT = /(구절|문장|명언|내용|quote|text|글귀|말씀)/i;
 
 async function quotes(env, fresh) {
@@ -597,10 +599,12 @@ function quoteFromRow(page, schema) {
   let quote = texts.find((t) => QUOTE_HINT.test(t.name) && t.type !== 'select');
   if (!quote) quote = texts.filter((t) => t.type !== 'select').sort((a, b) => b.s.length - a.s.length)[0];
   if (!quote) return null;
-  const rest = texts.filter((t) => t !== quote);
-  const src = rest.filter((t) => SOURCE_HINT.test(t.name)).concat(rest.filter((t) => !SOURCE_HINT.test(t.name)));
-  const source = src.map((t) => t.s).filter((s) => s.length < 80).slice(0, 2).join(' · ');
-  return { text: quote.s, source };
+  const rest = texts.filter((t) => t !== quote && t.s.length < 80);
+  const work = rest.find((t) => WORK_HINT.test(t.name));
+  let name = rest.find((t) => t !== work && NAME_HINT.test(t.name));
+  // 칸 이름으로 알 수 없으면 남은 칸을 이름으로
+  if (!name && !work) name = rest[0];
+  return { text: quote.s, source: name ? name.s : '', work: work ? work.s : '' };
 }
 
 async function quotesFromPage(env, pageId) {
@@ -614,9 +618,11 @@ async function quotesFromPage(env, pageId) {
       if (!TEXT_BLOCKS.includes(b.type)) continue;
       const text = plain(b[b.type] && b[b.type].rich_text).trim();
       if (text.length < 4) continue;
-      // "문장 — 출처" 형식이면 출처를 따로 떼어냄
-      const m = text.match(/^([\s\S]+?)\s*[—–―-]{1,2}\s*([^—–―\n]{1,60})$/);
-      out.push(m ? { text: m[1].trim(), source: m[2].trim() } : { text, source: '' });
+      // "문장 — 이름 | 출처" 형식이면 이름·출처를 따로 떼어냄
+      const m = text.match(/^([\s\S]+?)\s*[—–―-]{1,2}\s*([^—–―\n]{1,80})$/);
+      if (!m) { out.push({ text, source: '', work: '' }); continue; }
+      const [who, work = ''] = m[2].split(/\s*[|｜]\s*/);
+      out.push({ text: m[1].trim(), source: who.trim(), work: work.trim() });
     }
     cursor = data.has_more ? data.next_cursor : null;
   } while (cursor && ++guard < 5);

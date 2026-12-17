@@ -731,6 +731,8 @@ html.mono .app { filter: grayscale(1); }
   scrollbar-width: thin;
 }
 .qsrc { position: relative; margin: 10px 0 0; text-align: right; font-size: 13px; color: var(--q-sub, #8a7f78); }
+.qwork { font-style: normal; }
+.qsep { display: inline-block; margin: 0 0.5em; opacity: 0.55; }
 .qtape {
   position: absolute;
   top: -9px;
