@@ -61,6 +61,8 @@ button { -webkit-tap-highlight-color: transparent; }
   justify-content: center;
   gap: 10px;
   padding: var(--pad-t) var(--pad-x) var(--pad-b);
+  /* 아주 넓은 화면: 메모장+고양이를 가운데 최대 1200px 안에 */
+  padding-inline: max(var(--pad-x), calc((100% - 1200px) / 2));
 }
 .app.cat-left { flex-direction: row-reverse; }
 html.mono .app { filter: grayscale(1); }
@@ -88,7 +90,7 @@ html.mono .app { filter: grayscale(1); }
 .pad {
   position: relative;
   z-index: 2;
-  flex: 0 1 560px; /* 메모장 가로 길이: 넓은 화면에서도 560px까지만 */
+  flex: 1 1 0; /* 메모장: 고양이 자리를 뺀 나머지 너비를 다 씀 */
   min-width: 0;
   padding-top: 36px;
 }
@@ -567,9 +569,9 @@ html.mono .app { filter: grayscale(1); }
 /* ───────────── 고양이 쪽 ───────────── */
 .side {
   position: relative;
-  z-index: 1;
+  z-index: 3; /* 메모장 뒤 종이 끝이 살짝 삐져나와도 음악 창·말풍선이 위에 */
   /* 고양이 자리: 너비를 고정해서 음악·말풍선 내용 때문에 넓어지지 않게 (→ 메모장이 밀리지 않음) */
-  flex: 0 0 clamp(150px, 32%, 270px);
+  flex: 0 0 clamp(150px, 32%, 300px);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -603,7 +605,7 @@ html.mono .app { filter: grayscale(1); }
 #btn-theme[data-mode='dark'] .th-dark { display: inline; }
 .tool-btn.spin .ic { animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.conn-dot { width: 9px; height: 9px; border-radius: 50%; background: #c8c0b8; margin-right: auto; }
+.conn-dot { flex: none; width: 9px; height: 9px; margin: 0 4px; border-radius: 50%; background: #c8c0b8; }
 .conn-dot[data-state='live'] { background: #4cc38a; box-shadow: 0 0 0 3px rgba(76, 195, 138, 0.2); }
 .conn-dot[data-state='demo'] { background: #f0b429; box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.2); }
 .conn-dot[data-state='error'] { background: #ff5a5f; box-shadow: 0 0 0 3px rgba(255, 90, 95, 0.2); }
@@ -655,6 +657,14 @@ html.mono .app { filter: grayscale(1); }
 .app.music-on .cat-area { padding-top: calc(min(72px, 30.94cqw) + 25px); } /* 음악 창 아래 끝 − 위쪽 버튼 줄(32px) + 여유 8px */
 @container (max-width: 185px) {
   .app.music-on .cat-area { padding-top: calc(56.25cqw + 42px); }
+}
+/* 고양이 자리가 세로로 넉넉하면: 영상을 자리 너비만큼 크게 (위에 영상, 아래에 제목·버튼) */
+@container (min-height: 610px) or ((max-width: 240px) and (min-height: 530px)) {
+  .music-box { height: auto; flex-direction: column; gap: 6px; padding: 6px; }
+  .yt-frame { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .music-ctrl { flex-direction: row; align-items: center; gap: 6px; padding: 0 2px; }
+  .music-title { flex: 1; font-size: 12px; -webkit-line-clamp: 2; }
+  .app.music-on .cat-area { padding-top: calc((100cqw - 15px) * 9 / 16 + 58px); }
 }
 .app.music-on .qtext { max-height: 4.8em; }
 
@@ -938,12 +948,11 @@ html.mono .app { filter: grayscale(1); }
   40% { opacity: 1; transform: scale(1.1) rotate(40deg); }
   70% { opacity: 0.6; transform: scale(0.9) rotate(70deg); }
 }
-.sfx-read { top: 22%; left: 18%; color: var(--ui-sub); font-size: clamp(14px, 12cqw, 28px); }
-.sfx-read.s2 { left: 24%; }
-.sfx-read.s3 { left: 30%; }
-.cat[data-mode='read'] .sfx-read { animation: dots 3s ease-in-out infinite; }
-.cat[data-mode='read'] .sfx-read.s2 { animation-delay: 0.3s; }
-.cat[data-mode='read'] .sfx-read.s3 { animation-delay: 0.6s; }
+/* 책 읽는 중: 말풍선 안에서 점 세 개가 차례로 */
+.read-dots { display: flex; justify-content: center; gap: 0.32em; padding: 2px 0; font-family: var(--font-hand); font-weight: 700; font-size: 32px; line-height: 0.8; color: var(--ui-sub); }
+.read-dots i { font-style: normal; opacity: 0; animation: dots 3s ease-in-out infinite; }
+.read-dots i:nth-child(2) { animation-delay: 0.3s; }
+.read-dots i:nth-child(3) { animation-delay: 0.6s; }
 @keyframes dots { 0%, 60%, 100% { opacity: 0; transform: translateY(0); } 20%, 40% { opacity: 1; transform: translateY(-3px); } }
 .sfx-alert { top: 0; left: 4%; color: #ff5a5f; font-size: clamp(14px, 13cqw, 30px); }
 .sfx-alert.s2 { left: 12%; top: 6%; }
@@ -1156,7 +1165,6 @@ textarea { resize: vertical; line-height: 1.45; }
   .app.cat-left .toolbar { justify-content: flex-end; }
   .tool-btn { width: 28px; height: 28px; }
   .ic { width: 18px; height: 18px; }
-  .conn-dot { margin-right: 2px; }
   .cat-area { pointer-events: none; }
   .cat-area > .cat { pointer-events: auto; height: 150px; }
   .bubble {

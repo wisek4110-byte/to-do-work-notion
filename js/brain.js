@@ -28,7 +28,10 @@ export function createBrain({ cat, bubble, modeBar, fxLayer, music, getSettings,
     return list;
   };
 
+  let talkSeq = 0; // 말할 때마다 +1 (읽는 중에 다른 말을 하면 명언은 안 보여줌)
+
   function say(html, { sticky = false } = {}) {
+    talkSeq++;
     bubble.dataset.kind = 'talk';
     bubble.innerHTML = html;
     bubble.classList.remove('pop');
@@ -62,15 +65,19 @@ export function createBrain({ cat, bubble, modeBar, fxLayer, music, getSettings,
     unfold(note, { seed, text: [...note.querySelectorAll('.qtext, .qsrc')], crease: note.querySelector('.qcrease') });
   }
 
+  // 책 읽는 중: 말풍선에 점 세 개(…)가 차례로 나타났다가 명언 쪽지로
+  const READ_DOTS = '<span class="read-dots" role="img" aria-label="책 읽는 중"><i>·</i><i>·</i><i>·</i></span>';
+
   async function nextQuote() {
-    if (!quotes) {
-      say('<span class="muted">책장을 넘기는 중… 📖</span>');
-      try {
-        quotes = await loadQuotes();
-      } catch (e) {
-        quotes = [];
-      }
-    }
+    say(READ_DOTS);
+    const my = talkSeq;
+    const load = quotes
+      ? null
+      : loadQuotes()
+          .then((list) => (quotes = list))
+          .catch(() => (quotes = []));
+    await Promise.all([load, new Promise((r) => setTimeout(r, 2200))]);
+    if (my !== talkSeq || cat.mode !== 'read') return; // 그새 다른 행동·말로 바뀌었으면 그만
     if (!quotes.length) {
       say('노션에 명언·책 구절을 연결하면<br>여기서 읽어줄게요 📖');
       return;
@@ -96,6 +103,7 @@ export function createBrain({ cat, bubble, modeBar, fxLayer, music, getSettings,
     if (h < 11) lines.push('좋은 아침이에요 ☀️ 오늘도 화이팅!');
     else if (h >= 18) lines.push('오늘도 수고했어요 🌙');
     else lines.push('잠깐 기지개 켜고 해요 🙆');
+    lines.push('물 한 잔 마시고 해요. 💧', '티 타임은 어때요? ☕');
     return lines[Math.floor(Math.random() * lines.length)];
   }
 

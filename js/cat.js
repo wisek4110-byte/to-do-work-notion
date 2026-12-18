@@ -42,7 +42,6 @@ const STAGE = `
   <span class="sfx sfx-music s1">♪</span><span class="sfx sfx-music s2">♫</span><span class="sfx sfx-music s3">♪</span>
   <span class="sfx sfx-eat s1">냠</span><span class="sfx sfx-eat s2">냠</span>
   <span class="sfx sfx-play s1">✦</span><span class="sfx sfx-play s2">✧</span>
-  <span class="sfx sfx-read s1">·</span><span class="sfx sfx-read s2">·</span><span class="sfx sfx-read s3">·</span>
   <span class="sfx sfx-alert s1">!</span><span class="sfx sfx-alert s2">!</span>
   <span class="sfx sfx-idle s1">♡</span>
 </div>`;
